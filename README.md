@@ -62,16 +62,96 @@ folder (used by tests).
 
 ## Architecture
 
+The UI and the API share one origin (`readr://app`), so the renderer makes plain relative
+`fetch('/api/…')` calls and the main process answers them in-process — no localhost port, no
+separate server.
+
+```mermaid
+flowchart TB
+    subgraph APP["readr desktop — one Electron app"]
+        subgraph MAIN["Main process (Node)"]
+            LIFE["Lifecycle<br/>window · menu · single instance<br/>Finder open-file · window state"]
+            PROTO["readr:// protocol<br/>standard · secure · stream"]
+            ROUTER["Router<br/>method + path"]
+            API["API handlers<br/>Request → Response"]
+            DB[("SQLite<br/>readr.db")]
+            LIB["PDF bytes<br/>library/*.pdf"]
+            TTS["Edge TTS<br/>msedge-tts"]
+            VOICES["Voices<br/>24h cache + fallback"]
+        end
+
+        PRELOAD["Preload · contextBridge<br/>openPdfDialog() · onOpenPdf()"]
+
+        subgraph RENDERER["Renderer — readr://app"]
+            UI["React 19 UI<br/>library · reader · notes"]
+            PDF["pdf.js<br/>bundled worker"]
+            PLAY["useTtsPlayer<br/>progressive chunks<br/>word highlight"]
+        end
+    end
+
+    DISK["~/.readr-desktop/<br/>readr.db · library/ · window-state.json"]
+    EDGE["Microsoft Edge<br/>TTS endpoint"]
+
+    UI -->|"fetch('/api/…')"| PROTO
+    PROTO --> ROUTER
+    ROUTER -->|"/api/*"| API
+    ROUTER -->|"static files + index.html"| RENDERER
+    API --> DB
+    API --> LIB
+    API --> TTS
+    API --> VOICES
+    DB --> DISK
+    LIB --> DISK
+    TTS <-->|"only outbound network call"| EDGE
+    UI --> PDF
+    UI --> PLAY
+    PLAY -->|"POST /api/tts"| PROTO
+    LIFE --> RENDERER
+    PRELOAD <-->|"IPC"| LIFE
+    RENDERER <-->|"window.readr"| PRELOAD
 ```
-Electron main process
-├─ protocol.handle('readr')  → router
-│    ├─ readr://app/api/*    → Request → Response handlers (same shape as the web app)
-│    └─ readr://app/*        → built renderer + SPA fallback
-├─ services: SQLite (better-sqlite3), library files, Edge TTS, voices cache
-└─ window, menu, single instance, open-file / "Open With", window state
-Preload (contextBridge): openPdfDialog(), onOpenPdf()
-Renderer: Vite + React 19 + Tailwind, pdf.js bundled locally
+
+### Opening and reading a PDF
+
+```mermaid
+sequenceDiagram
+    actor U as Reader
+    participant R as Renderer (readr://app)
+    participant M as Main · router
+    participant D as SQLite
+    participant F as library/
+    participant E as Edge TTS
+
+    U->>R: Drop a PDF or choose Open PDF…
+    R->>M: POST /api/upload-pdf (multipart)
+    M->>F: write timestamp-safe-name.pdf
+    M->>D: INSERT INTO pdfs
+    M-->>R: stored path
+    R->>R: pdf.js renders page + word boxes
+    U->>R: Play
+    loop progressive chunks (100 → 250 → 400 chars)
+        R->>M: POST /api/tts with text and voice
+        M->>E: synthesize
+        E-->>M: MP3 + word boundaries
+        M-->>R: audio + boundaries
+        R->>R: play clip · advance highlight
+    end
+    R->>M: POST /api/session (page, wordIndex)
+    M->>D: upsert reading_sessions
+    Note over R,D: On relaunch the saved page and word position restore
 ```
+
+**In short**
+
+- One window, one origin: the renderer never talks to an external host; TTS is the only outbound
+  traffic, and it goes through the main process.
+- The router decides by method + pathname: `/api/*` runs a handler, everything else serves a built
+  asset or falls back to `index.html` for client routes such as `/read/…`.
+- PDFs live on disk, metadata and notes live in SQLite; deleting a PDF cascades its session and
+  notes and removes the file.
+- The renderer keeps reading offline; only playback needs the network.
+- A sandboxed preload exposes just two capabilities: pick a PDF and receive PDFs opened from the
+  menu or Finder.
 
 Security baseline: `contextIsolation`, `sandbox`, no `nodeIntegration`, a strict CSP with
 `connect-src 'self'`, navigation locked to `readr://app`, and API paths validated to stay inside
