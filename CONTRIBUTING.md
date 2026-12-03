@@ -48,18 +48,18 @@ Tests and the end-to-end suite always use a temporary data directory.
 
 ## Project map
 
-| Path                   | What lives there                                                       |
-| ---------------------- | ---------------------------------------------------------------------- |
-| `src/main/index.ts`    | App lifecycle, window, menu, single instance, Finder open-file         |
-| `src/main/protocol.ts` | `readr://app` scheme registration and handler                          |
-| `src/main/router.ts`   | Method + path routing, static files, SPA fallback, CSP                 |
-| `src/main/api/`        | `Request → Response` API handlers (PDFs, sessions, notes, TTS, voices) |
-| `src/main/services/`   | SQLite, migrations, library files, voice fallback                      |
-| `src/preload/index.ts` | The only main↔renderer bridge: open a PDF, receive opened PDFs         |
-| `src/renderer/`        | React UI, pdf.js viewer, notes, TTS player hook                        |
-| `src/shared/types.ts`  | Types used by both processes                                           |
-| `tests/main/`          | Vitest tests for the main process                                      |
-| `tests/e2e/`           | Playwright Electron smoke test                                         |
+| Path                   | What lives there                                                                    |
+| ---------------------- | ----------------------------------------------------------------------------------- |
+| `src/main/index.ts`    | App lifecycle, window, menu, single instance, Finder open-file                      |
+| `src/main/protocol.ts` | `readr://app` scheme registration and handler                                       |
+| `src/main/router.ts`   | Method + path routing, static files, SPA fallback, CSP                              |
+| `src/main/api/`        | `Request → Response` API handlers (PDFs, sessions, notes, annotations, TTS, voices) |
+| `src/main/services/`   | SQLite, migrations, library files, voice fallback                                   |
+| `src/preload/index.ts` | The only main↔renderer bridge: open a PDF, receive opened PDFs                      |
+| `src/renderer/`        | React UI, pdf.js viewer, notes, annotation toolbar, TTS player hook                 |
+| `src/shared/types.ts`  | Types used by both processes                                                        |
+| `tests/main/`          | Vitest tests for the main process                                                   |
+| `tests/e2e/`           | Playwright Electron smoke test                                                      |
 
 For the request flow and data locations, see the diagrams in [README.md](README.md#architecture).
 

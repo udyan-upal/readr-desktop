@@ -1,6 +1,16 @@
-import type { OpenPdfPayload, OutlineItem, PageText, PdfNote, Word } from '@shared/types'
+import type {
+	AnnotationType,
+	NewAnnotation,
+	OpenPdfPayload,
+	OutlineItem,
+	PageText,
+	PdfAnnotation,
+	PdfNote,
+	Word,
+} from '@shared/types'
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { FaNotesMedical } from 'react-icons/fa'
+import { FaHighlighter, FaNotesMedical } from 'react-icons/fa'
+import AnnotationsPanel from '@/components/AnnotationsPanel'
 import { BrandLockup } from '@/components/BrandLockup'
 import { ConfirmDialog } from '@/components/ConfirmDialog'
 import NotesPanel from '@/components/NotesPanel'
@@ -68,6 +78,48 @@ async function readApiError(res: Response, fallback: string): Promise<string> {
 	return fallback
 }
 
+interface RawPdfAnnotation {
+	id: string
+	page_number?: number
+	pageNumber?: number
+	start_word?: number
+	startWord?: number
+	end_word?: number
+	endWord?: number
+	type?: string
+	color?: string | null
+	text?: string
+	comment?: string | null
+	created_at?: string
+	createdAt?: string
+}
+
+function normalizeAnnotation(annotation: RawPdfAnnotation): PdfAnnotation {
+	const type: AnnotationType =
+		annotation.type === 'strikethrough' || annotation.type === 'comment'
+			? annotation.type
+			: 'highlight'
+	return {
+		id: annotation.id,
+		pageNumber: Number(annotation.pageNumber ?? annotation.page_number ?? 0),
+		startWord: Number(annotation.startWord ?? annotation.start_word ?? 0),
+		endWord: Number(annotation.endWord ?? annotation.end_word ?? 0),
+		type,
+		color: annotation.color ?? null,
+		text: String(annotation.text ?? ''),
+		comment: annotation.comment ?? null,
+		createdAt: String(annotation.createdAt ?? annotation.created_at ?? ''),
+	}
+}
+
+function compareAnnotations(a: PdfAnnotation, b: PdfAnnotation): number {
+	return (
+		a.pageNumber - b.pageNumber ||
+		a.startWord - b.startWord ||
+		a.createdAt.localeCompare(b.createdAt)
+	)
+}
+
 export default function Home() {
 	const [file, setFile] = useState<File | null>(null)
 	const [uploadStatus, setUploadStatus] = useState<'idle' | 'uploading' | 'done' | 'error'>('idle')
@@ -86,6 +138,11 @@ export default function Home() {
 	const [allNotes, setAllNotes] = useState<PdfNote[]>([])
 	const [notesOpen, setNotesOpen] = useState(false)
 	const [highlightNoteId, setHighlightNoteId] = useState<string | null>(null)
+	const [allAnnotations, setAllAnnotations] = useState<PdfAnnotation[]>([])
+	const [annotationsOpen, setAnnotationsOpen] = useState(false)
+	const [highlightAnnotationId, setHighlightAnnotationId] = useState<string | null>(null)
+	const [pendingAnnotationDelete, setPendingAnnotationDelete] = useState<PdfAnnotation | null>(null)
+	const [deletingAnnotation, setDeletingAnnotation] = useState(false)
 	const [currentPdfPath, setCurrentPdfPath] = useState<string | null>(null)
 	const [deletingPath, setDeletingPath] = useState<string | null>(null)
 	const [pendingDelete, setPendingDelete] = useState<SavedPdf | null>(null)
@@ -303,6 +360,10 @@ export default function Home() {
 		setNotesByPage({})
 		setAllNotes([])
 		setHighlightNoteId(null)
+		setAllAnnotations([])
+		setAnnotationsOpen(false)
+		setHighlightAnnotationId(null)
+		setPendingAnnotationDelete(null)
 		setCurrentPdfPath(null)
 	}, [tts])
 
@@ -673,6 +734,86 @@ export default function Home() {
 			setAllNotes((prev) => prev.filter((n) => n.id !== noteId))
 		},
 		[currentPage],
+	)
+
+	const fetchAllAnnotations = useCallback(async (path: string) => {
+		const res = await fetch(`/api/annotations?path=${encodeURIComponent(path)}`)
+		if (!res.ok) return
+		const data = (await res.json()) as { annotations?: RawPdfAnnotation[] }
+		const normalized = Array.isArray(data.annotations)
+			? data.annotations.map(normalizeAnnotation).sort(compareAnnotations)
+			: []
+		setAllAnnotations(normalized)
+	}, [])
+
+	useEffect(() => {
+		if (!currentPdfPath) {
+			setAllAnnotations([])
+			return
+		}
+		fetchAllAnnotations(currentPdfPath).catch(() => {})
+	}, [currentPdfPath, fetchAllAnnotations])
+
+	const handleCreateAnnotation = useCallback(
+		async (draft: NewAnnotation) => {
+			if (!currentPdfPath) throw new Error('Missing PDF path')
+			const res = await fetch('/api/annotations', {
+				method: 'POST',
+				headers: { 'Content-Type': 'application/json' },
+				body: JSON.stringify({ path: currentPdfPath, ...draft }),
+			})
+			if (!res.ok) throw new Error(await readApiError(res, 'Failed to save annotation'))
+			const data = (await res.json()) as { annotation?: RawPdfAnnotation }
+			if (!data.annotation) return
+			const annotation = normalizeAnnotation(data.annotation)
+			setAllAnnotations((prev) =>
+				[...prev.filter((a) => a.id !== annotation.id), annotation].sort(compareAnnotations),
+			)
+		},
+		[currentPdfPath],
+	)
+
+	const handleUpdateAnnotation = useCallback(async (annotationId: string, comment: string) => {
+		const res = await fetch(`/api/annotations?id=${encodeURIComponent(annotationId)}`, {
+			method: 'PATCH',
+			headers: { 'Content-Type': 'application/json' },
+			body: JSON.stringify({ comment }),
+		})
+		if (!res.ok) throw new Error(await readApiError(res, 'Failed to update annotation'))
+		const data = (await res.json()) as { annotation?: RawPdfAnnotation }
+		if (!data.annotation) return
+		const updated = normalizeAnnotation(data.annotation)
+		setAllAnnotations((prev) => prev.map((a) => (a.id === annotationId ? updated : a)))
+	}, [])
+
+	const handleDeleteAnnotation = useCallback(async (annotationId: string) => {
+		const res = await fetch(`/api/annotations?id=${encodeURIComponent(annotationId)}`, {
+			method: 'DELETE',
+		})
+		if (!res.ok) throw new Error(await readApiError(res, 'Failed to delete annotation'))
+		setAllAnnotations((prev) => prev.filter((a) => a.id !== annotationId))
+	}, [])
+
+	const handleConfirmDeleteAnnotation = useCallback(async () => {
+		if (!pendingAnnotationDelete) return
+		setDeletingAnnotation(true)
+		try {
+			await handleDeleteAnnotation(pendingAnnotationDelete.id)
+			setPendingAnnotationDelete(null)
+		} catch (err) {
+			window.alert(err instanceof Error ? err.message : 'Could not delete annotation.')
+		} finally {
+			setDeletingAnnotation(false)
+		}
+	}, [pendingAnnotationDelete, handleDeleteAnnotation])
+
+	const handleNavigateAnnotation = useCallback(
+		(page: number, annotationId: string) => {
+			handlePageChange(page)
+			setHighlightAnnotationId(annotationId)
+			setTimeout(() => setHighlightAnnotationId(null), 1800)
+		},
+		[handlePageChange],
 	)
 
 	if (!file) {
@@ -1067,11 +1208,49 @@ export default function Home() {
 						<button
 							type="button"
 							onClick={() => {
+								setAnnotationsOpen((o) => !o)
+								setNotesOpen(false)
+							}}
+							className={`btn-pill icon-only${annotationsOpen ? ' active' : ''}`}
+							aria-label="Toggle annotations"
+							title="Annotations"
+							style={{ position: 'relative' }}
+						>
+							<FaHighlighter size={13} />
+							{allAnnotations.length > 0 && (
+								<span
+									style={{
+										position: 'absolute',
+										top: -4,
+										right: -4,
+										minWidth: 15,
+										height: 15,
+										padding: '0 4px',
+										borderRadius: 99,
+										background: 'var(--accent)',
+										color: 'var(--on-accent)',
+										fontSize: 9.5,
+										fontWeight: 700,
+										lineHeight: '15px',
+										textAlign: 'center',
+									}}
+								>
+									{allAnnotations.length}
+								</span>
+							)}
+						</button>
+					)}
+
+					{currentPdfPath && (allNotes.length > 0 || notesOpen) && (
+						<button
+							type="button"
+							onClick={() => {
 								setNotesOpen((o) => !o)
+								setAnnotationsOpen(false)
 							}}
 							className={`btn-pill icon-only${notesOpen ? ' active' : ''}`}
-							aria-label="Toggle notes"
-							title="All notes"
+							aria-label="Toggle line notes"
+							title="Line notes"
 							style={{ position: 'relative' }}
 						>
 							<FaNotesMedical size={14} />
@@ -1175,6 +1354,11 @@ export default function Home() {
 						onNoteAdd={currentPdfPath ? handleAddNote : undefined}
 						onNoteUpdate={currentPdfPath ? handleUpdateNote : undefined}
 						onNoteDelete={currentPdfPath ? handleDeleteNote : undefined}
+						annotations={currentPdfPath ? allAnnotations : []}
+						highlightAnnotationId={highlightAnnotationId}
+						onAnnotationCreate={currentPdfPath ? handleCreateAnnotation : undefined}
+						onAnnotationUpdate={currentPdfPath ? handleUpdateAnnotation : undefined}
+						onAnnotationDelete={currentPdfPath ? handleDeleteAnnotation : undefined}
 					/>
 				</div>
 				{notesOpen && currentPdfPath && (
@@ -1190,7 +1374,37 @@ export default function Home() {
 						onDelete={handleDeleteNote}
 					/>
 				)}
+				{annotationsOpen && currentPdfPath && (
+					<AnnotationsPanel
+						annotations={allAnnotations}
+						currentPage={currentPage}
+						onNavigate={handleNavigateAnnotation}
+						onEdit={handleUpdateAnnotation}
+						onDelete={async (annotationId) => {
+							const found = allAnnotations.find((a) => a.id === annotationId)
+							if (found) setPendingAnnotationDelete(found)
+						}}
+					/>
+				)}
 			</div>
+			<ConfirmDialog
+				open={pendingAnnotationDelete !== null}
+				title="Delete this annotation?"
+				body={
+					<>
+						<span style={{ color: 'var(--text-1)', fontWeight: 600 }}>
+							“{pendingAnnotationDelete?.text}”
+						</span>{' '}
+						on page {pendingAnnotationDelete?.pageNumber} will be removed. This cannot be undone.
+					</>
+				}
+				confirmLabel="Delete"
+				busy={deletingAnnotation}
+				onConfirm={() => void handleConfirmDeleteAnnotation()}
+				onCancel={() => {
+					if (!deletingAnnotation) setPendingAnnotationDelete(null)
+				}}
+			/>
 			<PlayerControls
 				voice={voice}
 				onVoiceChange={setVoice}

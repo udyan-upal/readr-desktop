@@ -20,9 +20,9 @@ describe('database', () => {
 			.prepare("SELECT name FROM sqlite_master WHERE type = 'table' ORDER BY name")
 			.all() as { name: string }[]
 		expect(tables.map((t) => t.name)).toEqual(
-			expect.arrayContaining(['pdfs', 'reading_sessions', 'pdf_notes']),
+			expect.arrayContaining(['pdfs', 'reading_sessions', 'pdf_notes', 'pdf_annotations']),
 		)
-		expect(db.pragma('user_version', { simple: true })).toBe(1)
+		expect(db.pragma('user_version', { simple: true })).toBe(2)
 		expect(db.pragma('journal_mode', { simple: true })).toBe('wal')
 
 		db.prepare('INSERT INTO pdfs (path, name, size, created_at) VALUES (?, ?, ?, ?)').run(
@@ -34,7 +34,7 @@ describe('database', () => {
 		db.close()
 
 		const reopened = openDatabase(dir)
-		expect(reopened.pragma('user_version', { simple: true })).toBe(1)
+		expect(reopened.pragma('user_version', { simple: true })).toBe(2)
 		const row = reopened.prepare('SELECT name FROM pdfs WHERE path = ?').get('1-a.pdf') as {
 			name: string
 		}
@@ -61,14 +61,21 @@ describe('database', () => {
 			`INSERT INTO pdf_notes (id, pdf_path, page_number, note_text, line_y, word_index)
 			VALUES (?, ?, ?, ?, ?, ?)`,
 		).run('note-1', '2-b.pdf', 1, 'hello', 120, 4)
+		db.prepare(
+			`INSERT INTO pdf_annotations
+				(id, pdf_path, page_number, start_word, end_word, type, color, text, comment)
+			VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+		).run('ann-1', '2-b.pdf', 1, 0, 3, 'highlight', '#f5c84c', 'hello there', null)
 
 		expect(db.prepare('SELECT COUNT(*) AS n FROM reading_sessions').get()).toEqual({ n: 1 })
 		expect(db.prepare('SELECT COUNT(*) AS n FROM pdf_notes').get()).toEqual({ n: 1 })
+		expect(db.prepare('SELECT COUNT(*) AS n FROM pdf_annotations').get()).toEqual({ n: 1 })
 
 		db.prepare('DELETE FROM pdfs WHERE path = ?').run('2-b.pdf')
 
 		expect(db.prepare('SELECT COUNT(*) AS n FROM reading_sessions').get()).toEqual({ n: 0 })
 		expect(db.prepare('SELECT COUNT(*) AS n FROM pdf_notes').get()).toEqual({ n: 0 })
+		expect(db.prepare('SELECT COUNT(*) AS n FROM pdf_annotations').get()).toEqual({ n: 0 })
 		db.close()
 	})
 

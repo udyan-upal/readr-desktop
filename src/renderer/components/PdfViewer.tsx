@@ -1,8 +1,15 @@
-import type { OutlineItem, PageText, PdfNote, Word } from '@shared/types'
+import type {
+	NewAnnotation,
+	OutlineItem,
+	PageText,
+	PdfAnnotation,
+	PdfNote,
+	Word,
+} from '@shared/types'
 // Bundled by Vite so the worker is served from the app origin (no CDN).
 import pdfWorkerUrl from 'pdfjs-dist/build/pdf.worker.min.mjs?url'
-import { type CSSProperties, useCallback, useEffect, useRef, useState } from 'react'
-import { FaNotesMedical } from 'react-icons/fa'
+import { type CSSProperties, useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { FaCommentDots, FaNotesMedical, FaStrikethrough } from 'react-icons/fa'
 
 // pdf.js outline node shape (narrow subset we need).
 interface RawOutlineItem {
@@ -43,21 +50,6 @@ interface Line {
 	firstWordIndex: number
 }
 
-function computeLines(words: Word[]): Line[] {
-	const lines: Line[] = []
-	for (let i = 0; i < words.length; i++) {
-		const w = words[i]
-		if (w.y == null || w.h == null) continue
-		const found = lines.find((l) => w.y! >= l.y - 4 && w.y! <= l.y + 14)
-		if (found) {
-			found.bottom = Math.max(found.bottom, w.y! + w.h!)
-		} else {
-			lines.push({ y: w.y!, bottom: w.y! + w.h!, firstWordIndex: i })
-		}
-	}
-	return lines.sort((a, b) => a.y - b.y)
-}
-
 interface Props {
 	file: File | null
 	currentPage: number
@@ -79,6 +71,12 @@ interface Props {
 	onNoteAdd?: (lineY: number, wordIndex: number, text: string) => Promise<void>
 	onNoteUpdate?: (noteId: string, text: string) => Promise<void>
 	onNoteDelete?: (noteId: string) => Promise<void>
+	// Selection annotations
+	annotations?: PdfAnnotation[]
+	highlightAnnotationId?: string | null
+	onAnnotationCreate?: (annotation: NewAnnotation) => Promise<void>
+	onAnnotationUpdate?: (annotationId: string, comment: string) => Promise<void>
+	onAnnotationDelete?: (annotationId: string) => Promise<void>
 }
 
 interface CanvasSize {
@@ -91,6 +89,91 @@ const SCALE = 1.4
 const PAGE_GAP = 18
 const RENDER_AHEAD = 2
 const KEEP_BEHIND = 3
+
+const HIGHLIGHT_COLORS = [
+	{ value: '#f5c84c', label: 'yellow' },
+	{ value: '#7bd88f', label: 'green' },
+	{ value: '#7fb3ff', label: 'blue' },
+	{ value: '#ff9ec7', label: 'pink' },
+] as const
+
+const DEFAULT_HIGHLIGHT = HIGHLIGHT_COLORS[0].value
+
+interface RectBox {
+	x: number
+	y: number
+	w: number
+	h: number
+}
+
+interface SelectionDraft {
+	pageNumber: number
+	startWord: number
+	endWord: number
+	text: string
+	/** Viewport-space centre of the selection. */
+	left: number
+	top: number
+	bottom: number
+}
+
+type AnnotationEditor =
+	| { mode: 'create'; draft: SelectionDraft }
+	| { mode: 'edit'; annotation: PdfAnnotation }
+
+function clamp(value: number, min: number, max: number): number {
+	return Math.max(min, Math.min(value, max))
+}
+
+function elementFor(node: Node | null): Element | null {
+	if (!node) return null
+	return node instanceof Element ? node : node.parentElement
+}
+
+/** Groups a word range into one rect per visual line (splitting at column gaps). */
+function buildAnnotationRects(words: Word[], start: number, end: number): RectBox[] {
+	const rects: RectBox[] = []
+	const from = Math.max(0, start)
+	const to = Math.min(end, words.length - 1)
+
+	for (let i = from; i <= to; i++) {
+		const word = words[i]
+		if (word.x == null || word.y == null || word.w == null || word.h == null) continue
+		const last = rects[rects.length - 1]
+		const sameLine =
+			last != null &&
+			Math.abs(word.y - last.y) <= Math.max(4, word.h * 0.6) &&
+			word.x <= last.x + last.w + 30
+
+		if (sameLine && last) {
+			const right = Math.max(last.x + last.w, word.x + word.w)
+			const bottom = Math.max(last.y + last.h, word.y + word.h)
+			last.x = Math.min(last.x, word.x)
+			last.y = Math.min(last.y, word.y)
+			last.w = right - last.x
+			last.h = bottom - last.y
+		} else {
+			rects.push({ x: word.x, y: word.y, w: word.w, h: word.h })
+		}
+	}
+
+	return rects.map((rect) => ({
+		x: rect.x - 1,
+		y: rect.y - 1,
+		w: rect.w + 2,
+		h: rect.h + 2,
+	}))
+}
+
+function popoverStyleFor(centerLeft: number, top: number, bottom: number): CSSProperties {
+	const width = 300
+	const estimatedHeight = 240
+	const left = clamp(centerLeft - width / 2, 12, window.innerWidth - width - 12)
+	const below = bottom + 12
+	const top_ =
+		below + estimatedHeight <= window.innerHeight ? below : Math.max(12, top - estimatedHeight - 12)
+	return { position: 'fixed', top: top_, left, width }
+}
 
 // PDF.js is imported dynamically — it's a client-only lib w/ a worker.
 export default function PdfViewer({
@@ -111,6 +194,11 @@ export default function PdfViewer({
 	onNoteAdd,
 	onNoteUpdate,
 	onNoteDelete,
+	annotations,
+	highlightAnnotationId,
+	onAnnotationCreate,
+	onAnnotationUpdate,
+	onAnnotationDelete,
 }: Props) {
 	const [numPages, setNumPages] = useState(0)
 	const [loading, setLoading] = useState(false)
@@ -181,9 +269,19 @@ export default function PdfViewer({
 	const pageWords = wordsByPage[currentPage] ?? EMPTY_WORDS
 	const activeSize = sizes[currentPage] ?? { cssW: 0, cssH: 0 }
 
+	const annotationItemsByPage = useMemo(() => {
+		const map: Record<number, Array<{ annotation: PdfAnnotation; rects: RectBox[] }>> = {}
+		for (const annotation of annotations ?? []) {
+			const words = wordsByPage[annotation.pageNumber]
+			if (!words?.length) continue
+			const rects = buildAnnotationRects(words, annotation.startWord, annotation.endWord)
+			if (!rects.length) continue
+			;(map[annotation.pageNumber] ??= []).push({ annotation, rects })
+		}
+		return map
+	}, [annotations, wordsByPage])
+
 	// Note state
-	const [lines, setLines] = useState<Line[]>([])
-	const [hoveredLine, setHoveredLine] = useState<Line | null>(null)
 	const [editingLine, setEditingLine] = useState<Line | null>(null)
 	const [editingNoteId, setEditingNoteId] = useState<string | null>(null)
 	const [noteText, setNoteText] = useState('')
@@ -193,9 +291,16 @@ export default function PdfViewer({
 	const pageContainerRef = useRef<HTMLDivElement>(null)
 	const [popoverFixedStyle, setPopoverFixedStyle] = useState<CSSProperties>({})
 
+	// Selection annotation state
+	const [selectionDraft, setSelectionDraft] = useState<SelectionDraft | null>(null)
+	const [annotationEditor, setAnnotationEditor] = useState<AnnotationEditor | null>(null)
+	const [annotationText, setAnnotationText] = useState('')
+	const [annotationError, setAnnotationError] = useState<string | null>(null)
+	const [savingAnnotation, setSavingAnnotation] = useState(false)
+	const [annotationPopoverStyle, setAnnotationPopoverStyle] = useState<CSSProperties>({})
+	const annotationTextareaRef = useRef<HTMLTextAreaElement>(null)
+
 	useEffect(() => {
-		setLines(computeLines(pageWords))
-		setHoveredLine(null)
 		setEditingLine(null)
 		setEditingNoteId(null)
 		setNoteText('')
@@ -235,21 +340,11 @@ export default function PdfViewer({
 		}
 	}, [editingLine, activeSize.cssH])
 
-	const openNoteEditor = useCallback((line: Line) => {
-		setEditingLine(line)
-		setEditingNoteId(null)
-		setNoteText('')
-		setNoteError(null)
-		setHoveredLine(null)
-		setTimeout(() => noteTextareaRef.current?.focus(), 50)
-	}, [])
-
 	const openExistingNote = useCallback((note: PdfNote) => {
 		setEditingLine({ y: note.lineY, bottom: note.lineY + 20, firstWordIndex: note.wordIndex })
 		setEditingNoteId(note.id)
 		setNoteText(note.noteText)
 		setNoteError(null)
-		setHoveredLine(null)
 		setTimeout(() => noteTextareaRef.current?.focus(), 50)
 	}, [])
 
@@ -287,6 +382,241 @@ export default function PdfViewer({
 			setIsSavingNote(false)
 		}
 	}, [editingNoteId, onNoteDelete, cancelNote, isSavingNote])
+
+	const closeAnnotationEditor = useCallback(() => {
+		setAnnotationEditor(null)
+		setAnnotationText('')
+		setAnnotationError(null)
+		setSavingAnnotation(false)
+		window.getSelection()?.removeAllRanges()
+	}, [])
+
+	/** Turns a text selection in the pdf.js text layer into word-index anchors. */
+	const captureSelection = useCallback(() => {
+		const selection = window.getSelection()
+		if (!selection || selection.rangeCount === 0 || selection.isCollapsed) {
+			setSelectionDraft(null)
+			return
+		}
+		if (elementFor(selection.anchorNode)?.closest('.note-editor-popover')) {
+			setSelectionDraft(null)
+			return
+		}
+
+		const range = selection.getRangeAt(0)
+		const text = selection.toString().replace(/\s+/g, ' ').trim()
+		const anchorEl = elementFor(selection.anchorNode)
+		const focusEl = elementFor(selection.focusNode)
+		if (!text || !anchorEl || !focusEl) {
+			setSelectionDraft(null)
+			return
+		}
+		if (!anchorEl.closest('.pdf-textlayer')) {
+			setSelectionDraft(null)
+			return
+		}
+
+		const pageEl = anchorEl.closest<HTMLElement>('.pdf-page-shell')
+		const focusPageEl = focusEl.closest<HTMLElement>('.pdf-page-shell')
+		if (!pageEl || pageEl !== focusPageEl) {
+			setSelectionDraft(null)
+			return
+		}
+
+		const pageNumber = Number(pageEl.dataset.page)
+		const words = wordsRef.current[pageNumber]
+		if (!words?.length) {
+			setSelectionDraft(null)
+			return
+		}
+
+		const pageRect = pageEl.getBoundingClientRect()
+		let start = Number.POSITIVE_INFINITY
+		let end = -1
+		for (const rect of Array.from(range.getClientRects())) {
+			if (rect.width < 1 || rect.height < 1) continue
+			const left = rect.left - pageRect.left
+			const top = rect.top - pageRect.top
+			const right = rect.right - pageRect.left
+			const bottom = rect.bottom - pageRect.top
+
+			for (let i = 0; i < words.length; i++) {
+				const word = words[i]
+				if (word.x == null || word.y == null || word.w == null || word.h == null) continue
+				const intersects =
+					word.x < right && word.x + word.w > left && word.y < bottom && word.y + word.h > top
+				if (!intersects) continue
+				if (i < start) start = i
+				if (i > end) end = i
+			}
+		}
+
+		if (end < 0) {
+			setSelectionDraft(null)
+			return
+		}
+
+		const bounding = range.getBoundingClientRect()
+		setSelectionDraft({
+			pageNumber,
+			startWord: start,
+			endWord: end,
+			text,
+			left: clamp(bounding.left + bounding.width / 2, 150, window.innerWidth - 150),
+			top: bounding.top,
+			bottom: bounding.bottom,
+		})
+		setAnnotationError(null)
+	}, [])
+
+	useEffect(() => {
+		const onMouseUp = (event: MouseEvent) => {
+			const target = event.target instanceof Element ? event.target : null
+			if (
+				target?.closest(
+					'.annotation-toolbar, .note-editor-popover, .notes-panel, .annotations-panel, .reader-pagebar',
+				)
+			) {
+				return
+			}
+			// Let the browser finish the selection before reading it.
+			window.setTimeout(captureSelection, 0)
+		}
+		const onMouseDown = (event: MouseEvent) => {
+			const target = event.target instanceof Element ? event.target : null
+			if (target?.closest('.annotation-toolbar, .note-editor-popover')) return
+			setSelectionDraft(null)
+		}
+		const onKeyDown = (event: KeyboardEvent) => {
+			if (event.key !== 'Escape') return
+			setSelectionDraft(null)
+			setAnnotationEditor(null)
+			setAnnotationText('')
+			setAnnotationError(null)
+		}
+		document.addEventListener('mouseup', onMouseUp)
+		document.addEventListener('mousedown', onMouseDown)
+		document.addEventListener('keydown', onKeyDown)
+		return () => {
+			document.removeEventListener('mouseup', onMouseUp)
+			document.removeEventListener('mousedown', onMouseDown)
+			document.removeEventListener('keydown', onKeyDown)
+		}
+	}, [captureSelection])
+
+	const submitAnnotation = useCallback(
+		async (type: 'highlight' | 'strikethrough', color: string | null) => {
+			if (!selectionDraft || !onAnnotationCreate) return
+			setSavingAnnotation(true)
+			setAnnotationError(null)
+			try {
+				await onAnnotationCreate({
+					pageNumber: selectionDraft.pageNumber,
+					startWord: selectionDraft.startWord,
+					endWord: selectionDraft.endWord,
+					type,
+					color,
+					text: selectionDraft.text,
+					comment: null,
+				})
+				setSelectionDraft(null)
+				window.getSelection()?.removeAllRanges()
+			} catch (err) {
+				setAnnotationError(err instanceof Error ? err.message : 'Could not save the annotation.')
+			} finally {
+				setSavingAnnotation(false)
+			}
+		},
+		[selectionDraft, onAnnotationCreate],
+	)
+
+	const openCommentForSelection = useCallback(() => {
+		if (!selectionDraft) return
+		setAnnotationEditor({ mode: 'create', draft: selectionDraft })
+		setAnnotationText('')
+		setAnnotationError(null)
+		setAnnotationPopoverStyle(
+			popoverStyleFor(selectionDraft.left, selectionDraft.top, selectionDraft.bottom),
+		)
+		setSelectionDraft(null)
+		window.setTimeout(() => annotationTextareaRef.current?.focus(), 50)
+	}, [selectionDraft])
+
+	const openAnnotationEditor = useCallback(
+		(annotation: PdfAnnotation, event: React.MouseEvent<HTMLButtonElement>) => {
+			const rect = event.currentTarget.getBoundingClientRect()
+			setAnnotationEditor({ mode: 'edit', annotation })
+			setAnnotationText(annotation.comment ?? '')
+			setAnnotationError(null)
+			setSelectionDraft(null)
+			setAnnotationPopoverStyle(popoverStyleFor(rect.left + rect.width / 2, rect.top, rect.bottom))
+			window.setTimeout(() => annotationTextareaRef.current?.focus(), 50)
+		},
+		[],
+	)
+
+	const saveAnnotationComment = useCallback(async () => {
+		if (!annotationEditor) return
+		setSavingAnnotation(true)
+		setAnnotationError(null)
+		try {
+			if (annotationEditor.mode === 'create') {
+				if (!onAnnotationCreate) return
+				const draft = annotationEditor.draft
+				await onAnnotationCreate({
+					pageNumber: draft.pageNumber,
+					startWord: draft.startWord,
+					endWord: draft.endWord,
+					type: 'comment',
+					color: DEFAULT_HIGHLIGHT,
+					text: draft.text,
+					comment: annotationText.trim() || null,
+				})
+			} else {
+				if (!onAnnotationUpdate) return
+				await onAnnotationUpdate(annotationEditor.annotation.id, annotationText.trim())
+			}
+			setAnnotationEditor(null)
+			setAnnotationText('')
+			window.getSelection()?.removeAllRanges()
+		} catch (err) {
+			setAnnotationError(err instanceof Error ? err.message : 'Could not save the annotation.')
+		} finally {
+			setSavingAnnotation(false)
+		}
+	}, [annotationEditor, annotationText, onAnnotationCreate, onAnnotationUpdate])
+
+	const deleteEditedAnnotation = useCallback(async () => {
+		if (annotationEditor?.mode !== 'edit' || !onAnnotationDelete) return
+		setSavingAnnotation(true)
+		setAnnotationError(null)
+		try {
+			await onAnnotationDelete(annotationEditor.annotation.id)
+			setAnnotationEditor(null)
+			setAnnotationText('')
+		} catch (err) {
+			setAnnotationError(err instanceof Error ? err.message : 'Could not delete the annotation.')
+		} finally {
+			setSavingAnnotation(false)
+		}
+	}, [annotationEditor, onAnnotationDelete])
+
+	// Page navigation invalidates the viewport-anchored selection UI.
+	useEffect(() => {
+		setSelectionDraft(null)
+		setAnnotationEditor(null)
+		setAnnotationText('')
+		setAnnotationError(null)
+	}, [currentPage])
+
+	// Reveal an annotation picked from the side panel.
+	useEffect(() => {
+		if (!highlightAnnotationId) return
+		const el = pageElsRef.current
+			.get(currentPage)
+			?.querySelector<HTMLElement>(`[data-annotation-id="${highlightAnnotationId}"]`)
+		el?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+	}, [highlightAnnotationId, currentPage, rendered])
 
 	/** Renders one page's canvas and text layer, then measures word rectangles. */
 	const renderPage = useCallback(async (pageNumber: number) => {
@@ -463,6 +793,8 @@ export default function PdfViewer({
 			scrollRafRef.current = 0
 			const scrollEl = scrollRef.current
 			if (!scrollEl) return
+			// Viewport-anchored selection UI does not follow the page while scrolling.
+			setSelectionDraft((draft) => (draft ? null : draft))
 			const anchor = scrollEl.getBoundingClientRect().top + scrollEl.clientHeight * 0.33
 			const programmatic = Date.now() < programmaticScrollUntilRef.current
 			setShowScrollTop(scrollEl.scrollTop > 360)
@@ -706,6 +1038,14 @@ export default function PdfViewer({
 
 	const notesEnabled = !!onNoteAdd
 
+	const toolbarStyle: CSSProperties | undefined = selectionDraft
+		? {
+				left: selectionDraft.left,
+				top: selectionDraft.top > 72 ? selectionDraft.top - 8 : selectionDraft.bottom + 8,
+				transform: selectionDraft.top > 72 ? 'translate(-50%, -100%)' : 'translate(-50%, 0)',
+			}
+		: undefined
+
 	return (
 		<div className="flex flex-col h-full">
 			<div className="reader-pagebar">
@@ -788,6 +1128,7 @@ export default function PdfViewer({
 						const size = sizes[p]
 						const isActive = p === currentPage
 						const words = isActive ? pageWords : (wordsByPage[p] ?? [])
+						const annotationItems = annotationItemsByPage[p] ?? []
 						return (
 							<div
 								key={p}
@@ -854,39 +1195,65 @@ export default function PdfViewer({
 										</div>
 									)}
 
+									{/* Selection annotations (any rendered page) */}
+									{rendered[p] && size && annotationItems.length > 0 && (
+										<div
+											className="pdf-annotation-layer"
+											style={{ width: size.cssW, height: size.cssH }}
+										>
+											{annotationItems.map(({ annotation, rects }) => {
+												const flash = highlightAnnotationId === annotation.id
+												const last = rects[rects.length - 1]
+												return (
+													<div key={annotation.id}>
+														{rects.map((rect, i) => (
+															<span
+																key={i}
+																data-annotation-id={annotation.id}
+																className={`pdf-annotation pdf-annotation-${annotation.type}${flash ? ' pdf-annotation-flash' : ''}`}
+																style={{
+																	left: rect.x,
+																	top: rect.y,
+																	width: rect.w,
+																	height: rect.h,
+																	background:
+																		annotation.type === 'strikethrough'
+																			? undefined
+																			: (annotation.color ?? DEFAULT_HIGHLIGHT),
+																}}
+															>
+																{annotation.type === 'strikethrough' && (
+																	<span className="pdf-annotation-strike" />
+																)}
+															</span>
+														))}
+														{annotation.type === 'comment' && last && (
+															<button
+																type="button"
+																className={`pdf-annotation-marker${flash ? ' is-flash' : ''}`}
+																style={{
+																	left: (size.cssW ?? 0) + 4,
+																	top: last.y + last.h / 2 - 10,
+																}}
+																title={annotation.comment ?? 'Annotation note'}
+																aria-label="Open annotation note"
+																onClick={(event) => openAnnotationEditor(annotation, event)}
+															>
+																<FaCommentDots size={11} />
+															</button>
+														)}
+													</div>
+												)
+											})}
+										</div>
+									)}
+
 									{/* Notes interaction layer (active page only) */}
 									{isActive && rendered[p] && notesEnabled && size && size.cssW > 0 && (
 										<div
 											className="absolute inset-0 pdf-notes-layer"
 											style={{ width: size.cssW, height: size.cssH }}
 										>
-											{lines.map((line, i) => {
-												const lineH = Math.max(16, line.bottom - line.y)
-												const lineNote = (notes ?? []).find((n) => Math.abs(n.lineY - line.y) < 10)
-												const isHovered = hoveredLine?.y === line.y
-												return (
-													<div
-														key={i}
-														className="note-hover-zone"
-														style={{ top: line.y, height: lineH }}
-														onMouseEnter={() => {
-															if (!editingLine) setHoveredLine(line)
-														}}
-													>
-														{isHovered && !editingLine && !lineNote && (
-															<button
-																className="note-add-btn"
-																style={{ height: lineH }}
-																onClick={() => openNoteEditor(line)}
-																title="Add note"
-															>
-																+
-															</button>
-														)}
-													</div>
-												)
-											})}
-
 											{(notes ?? []).map((note) => (
 												<button
 													key={note.id}
@@ -900,11 +1267,7 @@ export default function PdfViewer({
 											))}
 
 											{editingLine && (
-												<div
-													className="note-editor-popover"
-													style={popoverFixedStyle}
-													onMouseEnter={() => setHoveredLine(null)}
-												>
+												<div className="note-editor-popover" style={popoverFixedStyle}>
 													<div className="note-editor-header">
 														{editingNoteId ? 'Edit note' : 'Add note'}
 													</div>
@@ -972,6 +1335,109 @@ export default function PdfViewer({
 					})}
 				</div>
 			</div>
+
+			{selectionDraft && (
+				<div
+					className="annotation-toolbar"
+					style={toolbarStyle}
+					role="toolbar"
+					aria-label="Annotate selection"
+					onMouseDown={(event) => event.preventDefault()}
+				>
+					<span className="annotation-tool-label">Highlight</span>
+					{HIGHLIGHT_COLORS.map((color) => (
+						<button
+							key={color.value}
+							type="button"
+							className="annotation-color"
+							style={{ background: color.value }}
+							title={`Highlight in ${color.label}`}
+							aria-label={`Highlight in ${color.label}`}
+							disabled={savingAnnotation}
+							onClick={() => void submitAnnotation('highlight', color.value)}
+						/>
+					))}
+					<span className="annotation-sep" aria-hidden="true" />
+					<button
+						type="button"
+						className="annotation-tool-btn"
+						title="Strike through"
+						disabled={savingAnnotation}
+						onClick={() => void submitAnnotation('strikethrough', null)}
+					>
+						<FaStrikethrough size={11} /> Strike
+					</button>
+					<button
+						type="button"
+						className="annotation-tool-btn"
+						title="Add note"
+						disabled={savingAnnotation}
+						onClick={openCommentForSelection}
+					>
+						<FaCommentDots size={11} /> Note
+					</button>
+					{annotationError && !annotationEditor && (
+						<span className="annotation-error">{annotationError}</span>
+					)}
+				</div>
+			)}
+
+			{annotationEditor && (
+				<div
+					className="note-editor-popover annotation-comment-popover"
+					style={annotationPopoverStyle}
+					onMouseDown={(event) => event.stopPropagation()}
+				>
+					<div className="note-editor-header">
+						{annotationEditor.mode === 'create' ? 'Add note' : 'Edit note'}
+					</div>
+					<textarea
+						ref={annotationTextareaRef}
+						value={annotationText}
+						onChange={(event) => setAnnotationText(event.target.value)}
+						placeholder="Type your note…"
+						className="note-editor-textarea"
+						disabled={savingAnnotation}
+						onKeyDown={(event) => {
+							if ((event.metaKey || event.ctrlKey) && event.key === 'Enter')
+								void saveAnnotationComment()
+							if (event.key === 'Escape') closeAnnotationEditor()
+						}}
+					/>
+					{annotationError && <div className="note-editor-error">{annotationError}</div>}
+					<div className="note-editor-actions">
+						{annotationEditor.mode === 'edit' && (
+							<button
+								type="button"
+								className="note-btn note-btn-delete"
+								onClick={() => void deleteEditedAnnotation()}
+								disabled={savingAnnotation}
+							>
+								Delete
+							</button>
+						)}
+						<button
+							type="button"
+							className="note-btn note-btn-cancel"
+							onClick={closeAnnotationEditor}
+							disabled={savingAnnotation}
+						>
+							Cancel
+						</button>
+						<button
+							type="button"
+							className="note-btn note-btn-save"
+							onClick={() => void saveAnnotationComment()}
+							disabled={
+								savingAnnotation || (annotationEditor.mode === 'create' && !annotationText.trim())
+							}
+						>
+							{savingAnnotation ? 'Saving...' : 'Save'}
+						</button>
+					</div>
+					<div className="note-editor-hint">⌘↵ to save · Esc to cancel</div>
+				</div>
+			)}
 
 			<div className="reader-float-stack">
 				{showFollow && (

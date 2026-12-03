@@ -1,5 +1,11 @@
 import fs from 'node:fs/promises'
 import path from 'node:path'
+import {
+	createAnnotation,
+	deleteAnnotation,
+	listAnnotations,
+	updateAnnotation,
+} from './api/annotations'
 import type { ApiContext, ApiHandler } from './api/context'
 import { listPdfs } from './api/list-pdfs'
 import { createNote, deleteNote, listNotes, updateNote } from './api/notes'
@@ -27,6 +33,10 @@ const API_ROUTES: Route[] = [
 	{ method: 'POST', path: '/api/notes', handler: createNote },
 	{ method: 'PATCH', path: '/api/notes', handler: updateNote },
 	{ method: 'DELETE', path: '/api/notes', handler: deleteNote },
+	{ method: 'GET', path: '/api/annotations', handler: listAnnotations },
+	{ method: 'POST', path: '/api/annotations', handler: createAnnotation },
+	{ method: 'PATCH', path: '/api/annotations', handler: updateAnnotation },
+	{ method: 'DELETE', path: '/api/annotations', handler: deleteAnnotation },
 	{ method: 'POST', path: '/api/tts', handler: synthesize },
 	{ method: 'GET', path: '/api/voices', handler: getVoices },
 ]

@@ -50,18 +50,12 @@ export default function NotesPanel({ notes, currentPage, onNavigate, onEdit, onD
 		<aside className="notes-panel">
 			<div className="notes-panel-header">
 				<FaNotesMedical className="notes-panel-header-icon" />
-				<span>Notes</span>
+				<span>Line notes</span>
 				{notes.length > 0 && <span className="notes-panel-badge">{notes.length}</span>}
 			</div>
 
 			{notes.length === 0 ? (
-				<div className="notes-panel-empty">
-					No notes yet. Click the{' '}
-					<FaNotesMedical
-						style={{ display: 'inline', verticalAlign: 'middle', color: 'var(--accent)' }}
-					/>{' '}
-					icon on any line to add a note.
-				</div>
+				<div className="notes-panel-empty">No line notes on this document.</div>
 			) : (
 				<div className="notes-panel-list">
 					{pages.map((page) => (

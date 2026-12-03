@@ -5,7 +5,10 @@
 
 A macOS desktop build of [readr](../readr): one self-contained Electron app that opens a PDF,
 reads it aloud with word-synced Microsoft Edge neural voices, and keeps your library, reading
-position and notes on your own machine.
+position, highlights and notes on your own machine.
+
+Select text in the PDF to highlight it in one of four colours, strike it through, or attach a
+note. The Annotations panel lists everything for the document and jumps back to the page.
 
 The React UI and the HTTP API both run inside the Electron process. There is no login, no server
 and no open port; the network is used only for text-to-speech.
@@ -55,7 +58,7 @@ xattr -dr com.apple.quarantine /Applications/readr.app
 
 ```
 ~/.readr-desktop/
-├─ readr.db        # SQLite (WAL): pdfs, reading_sessions, pdf_notes
+├─ readr.db        # SQLite (WAL): pdfs, reading_sessions, pdf_notes, pdf_annotations
 ├─ library/        # PDF bytes: <timestamp>-<safe-name>.pdf
 └─ window-state.json
 ```

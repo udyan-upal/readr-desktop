@@ -2,6 +2,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 import Database from 'better-sqlite3'
 import initSql from './migrations/0001_init.sql?raw'
+import annotationsSql from './migrations/0002_annotations.sql?raw'
 
 export type Db = Database.Database
 
@@ -10,7 +11,10 @@ interface Migration {
 	sql: string
 }
 
-const MIGRATIONS: Migration[] = [{ version: 1, sql: initSql }]
+const MIGRATIONS: Migration[] = [
+	{ version: 1, sql: initSql },
+	{ version: 2, sql: annotationsSql },
+]
 
 function currentVersion(db: Db): number {
 	return db.pragma('user_version', { simple: true }) as number

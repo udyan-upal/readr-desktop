@@ -1,7 +1,13 @@
 import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
-import { type ElectronApplication, _electron as electron, expect, test } from '@playwright/test'
+import {
+	type ElectronApplication,
+	_electron as electron,
+	expect,
+	type Page,
+	test,
+} from '@playwright/test'
 import { writeFixturePdf } from './fixture'
 
 let dataDir: string
@@ -19,12 +25,34 @@ test.afterAll(() => {
 
 async function launch(): Promise<ElectronApplication> {
 	return electron.launch({
-		args: ['.'],
+		// Separate userData keeps e2e from colliding with a running `pnpm dev` instance.
+		args: ['.', `--user-data-dir=${path.join(dataDir, 'user-data')}`],
 		env: { ...process.env, READR_DATA_DIR: dataDir },
 	})
 }
 
-test('upload → first page renders → note saves → data survives relaunch', async () => {
+/** Drags across the first `chars` characters of the pdf.js text layer. */
+async function selectPdfText(page: Page, chars: number): Promise<void> {
+	const box = await page.evaluate((count) => {
+		const span = document.querySelector<HTMLSpanElement>('.pdf-textlayer span')
+		const node = span?.firstChild
+		if (!span || !node || node.nodeType !== Node.TEXT_NODE) {
+			throw new Error('No selectable pdf text layer')
+		}
+		const range = document.createRange()
+		range.setStart(node, 0)
+		range.setEnd(node, Math.min(count, node.textContent?.length ?? 0))
+		const rect = range.getBoundingClientRect()
+		return { x1: rect.left + 1, x2: rect.right - 1, y: rect.top + rect.height / 2 }
+	}, chars)
+
+	await page.mouse.move(box.x1, box.y)
+	await page.mouse.down()
+	await page.mouse.move(box.x2, box.y, { steps: 6 })
+	await page.mouse.up()
+}
+
+test('upload → render → notes and annotations survive relaunch', async () => {
 	let app = await launch()
 	let page = await app.firstWindow()
 	const consoleErrors: string[] = []
@@ -39,6 +67,8 @@ test('upload → first page renders → note saves → data survives relaunch', 
 	// pdf.js renders the first page and the text layer through the custom protocol.
 	await expect(page.locator('.pdf-page-shell canvas').first()).toBeVisible()
 	await expect(page.locator('.pdf-textlayer span').first()).toHaveText(/quick/)
+	// The old per-line add-note button is gone; notes come from a text selection.
+	await expect(page.locator('.note-add-btn')).toHaveCount(0)
 
 	// The renderer must only ever talk to its own readr://app origin.
 	const externalResources = await page.evaluate(() =>
@@ -49,24 +79,52 @@ test('upload → first page renders → note saves → data survives relaunch', 
 	)
 	expect(externalResources).toEqual([])
 
-	// Add a note on the first text line.
-	await page.locator('.note-hover-zone').first().hover()
-	await page.locator('.note-add-btn').first().click()
-	await page.locator('.note-editor-textarea').fill('Remember this line')
-	await page.locator('.note-btn-save').click()
-	await expect(page.locator('.note-marker')).toHaveCount(1)
+	// Select text, then highlight it.
+	await selectPdfText(page, 12)
+	await expect(page.locator('.annotation-toolbar')).toBeVisible()
+	await page.locator('.annotation-color').first().click()
+	await expect(page.locator('.pdf-annotation-highlight').first()).toBeVisible()
+
+	// Select text again and attach a comment annotation.
+	await selectPdfText(page, 24)
+	await page.locator('.annotation-toolbar').getByTitle('Add note').click()
+	await page.locator('.annotation-comment-popover .note-editor-textarea').fill('Important passage')
+	await page.locator('.annotation-comment-popover .note-btn-save').click()
+	await expect(page.locator('.pdf-annotation-marker')).toHaveCount(1)
+
+	// The annotation panel lists it.
+	await page.getByRole('button', { name: 'Toggle annotations' }).click()
+	await expect(page.getByText('Important passage')).toBeVisible()
+
 	expect(consoleErrors).toEqual([])
 
 	await app.close()
 
-	// Relaunch against the same data dir: library, file and note are still there.
+	// Relaunch against the same data dir: library, file and annotations are still there.
 	app = await launch()
 	page = await app.firstWindow()
 	await expect(page.getByText('fixture.pdf')).toBeVisible()
 
 	await page.getByText('fixture.pdf').click()
 	await expect(page.locator('.pdf-textlayer span').first()).toHaveText(/quick/)
-	await expect(page.locator('.note-marker')).toHaveCount(1)
+	await expect(page.locator('.pdf-annotation-highlight').first()).toBeVisible()
+	await expect(page.locator('.pdf-annotation-marker')).toHaveCount(1)
+
+	// Annotations persist. Edit the comment from the marker, then delete via the panel.
+	await page.locator('.pdf-annotation-marker').click()
+	const commentPopover = page.locator('.annotation-comment-popover')
+	await expect(commentPopover.locator('textarea')).toHaveValue('Important passage')
+	await commentPopover.locator('textarea').fill('Revised note')
+	await commentPopover.locator('.note-btn-save').click()
+	await expect(page.locator('.annotation-comment-popover')).toHaveCount(0)
+
+	await page.getByRole('button', { name: 'Toggle annotations' }).click()
+	await expect(page.getByText('Revised note')).toBeVisible()
+	const annotationItem = page.locator('.notes-item').filter({ hasText: 'Revised note' })
+	await annotationItem.getByTitle('Delete annotation').click()
+	await page.getByRole('dialog').getByRole('button', { name: 'Delete' }).click()
+	await expect(page.getByText('Revised note')).toHaveCount(0)
+	await expect(page.locator('.pdf-annotation-marker')).toHaveCount(0)
 
 	// Deleting from the library removes the row and the bytes on disk.
 	await page.getByTitle('Back to home').click()

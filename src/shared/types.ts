@@ -49,6 +49,46 @@ export interface PdfNote {
 	createdAt: string
 }
 
+export type AnnotationType = 'highlight' | 'strikethrough' | 'comment'
+
+/** Selection annotation as stored in SQLite (snake_case). */
+export interface PdfAnnotationRow {
+	id: string
+	pdf_path: string
+	page_number: number
+	start_word: number
+	end_word: number
+	type: AnnotationType
+	color: string | null
+	text: string
+	comment: string | null
+	created_at: string
+	updated_at: string
+}
+
+/** Selection annotation in the renderer. Anchors are word indices on a page. */
+export interface PdfAnnotation {
+	id: string
+	pageNumber: number
+	startWord: number
+	endWord: number
+	type: AnnotationType
+	color: string | null
+	text: string
+	comment: string | null
+	createdAt: string
+}
+
+export interface NewAnnotation {
+	pageNumber: number
+	startWord: number
+	endWord: number
+	type: AnnotationType
+	color?: string | null
+	text: string
+	comment?: string | null
+}
+
 /** PDF bytes handed from the main process (menu, open panel, Finder) to the renderer. */
 export interface OpenPdfPayload {
 	name: string
