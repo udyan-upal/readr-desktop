@@ -1,0 +1,77 @@
+export interface Word {
+	text: string
+	index: number
+	offsetMs?: number
+	durationMs?: number
+	// CSS-space canvas coords (optional — absent for scanned/no-position items).
+	x?: number
+	y?: number
+	w?: number
+	h?: number
+}
+
+export interface WordBoundary {
+	text: string
+	offsetMs: number
+	durationMs: number
+}
+
+export interface PageText {
+	pageNumber: number
+	text: string
+	words: Word[]
+}
+
+export interface Voice {
+	shortName: string
+	friendlyName: string
+	gender: string // "Male" | "Female" | "Neutral" — widened for upstream variants
+	locale: string
+}
+
+export interface TtsResponse {
+	audio: string
+	boundaries: WordBoundary[]
+}
+
+export interface OutlineItem {
+	title: string
+	pageNumber?: number
+	items: OutlineItem[]
+}
+
+export interface PdfNote {
+	id: string
+	pageNumber: number
+	noteText: string
+	lineY: number
+	wordIndex: number
+	createdAt: string
+}
+
+/** PDF bytes handed from the main process (menu, open panel, Finder) to the renderer. */
+export interface OpenPdfPayload {
+	name: string
+	data: ArrayBuffer
+}
+
+/** Parsed PDF note row as stored in SQLite (snake_case). */
+export interface PdfNoteRow {
+	id: string
+	pdf_path: string
+	page_number: number
+	note_text: string
+	line_y: number
+	word_index: number
+	created_at: string
+}
+
+export interface ReadingSessionRow {
+	pdf_path: string
+	pdf_name: string
+	current_page: number
+	word_index: number
+	voice: string | null
+	rate: string | null
+	updated_at: string
+}

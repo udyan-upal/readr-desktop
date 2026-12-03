@@ -1,0 +1,44 @@
+appId: app.readr.desktop
+productName: readr
+copyright: Copyright © readr
+
+directories:
+  buildResources: build
+  output: dist
+
+files:
+  - out/**/*
+  - package.json
+  # better-sqlite3 ships prebuilds for every platform; keep only macOS ones.
+  - "!node_modules/better-sqlite3/prebuilds/{linux,linuxmusl,win32}*"
+
+asarUnpack:
+  - node_modules/better-sqlite3/**
+
+mac:
+  category: public.app-category.productivity
+  icon: build/icon.icns
+  hardenedRuntime: false
+  gatekeeperAssess: false
+  identity: null
+  artifactName: ${productName}-${version}-${arch}.${ext}
+  entitlements: build/entitlements.mac.plist
+  entitlementsInherit: build/entitlements.mac.plist
+  target:
+    - target: dmg
+      arch:
+        - arm64
+        - x64
+    - target: zip
+      arch:
+        - arm64
+        - x64
+
+dmg:
+  artifactName: ${productName}-${version}-${arch}.${ext}
+
+fileAssociations:
+  - ext: pdf
+    name: PDF Document
+    description: PDF document
+    role: Viewer

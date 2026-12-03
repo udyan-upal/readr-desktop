@@ -1,0 +1,66 @@
+{
+	"$schema": "./node_modules/@biomejs/biome/configuration_schema.json",
+	"files": {
+		"includes": ["**", "!**/out", "!**/dist", "!**/node_modules", "!**/test-results"]
+	},
+	"formatter": {
+		"enabled": true,
+		"indentStyle": "tab",
+		"indentWidth": 2,
+		"lineWidth": 100
+	},
+	"linter": {
+		"enabled": true,
+		"rules": {
+			"preset": "recommended",
+			"correctness": {
+				"noUnusedImports": "error",
+				"noUnusedVariables": "error"
+			},
+			"suspicious": {
+				"noConsole": "error"
+			}
+		}
+	},
+	"assist": {
+		"actions": {
+			"source": {
+				"organizeImports": "on"
+			}
+		}
+	},
+	"javascript": {
+		"formatter": {
+			"quoteStyle": "single",
+			"semicolons": "asNeeded"
+		}
+	},
+	"overrides": [
+		{
+			"includes": ["src/renderer/**"],
+			"linter": {
+				"rules": {
+					"a11y": "off",
+					"complexity": {
+						"useOptionalChain": "off"
+					},
+					"correctness": {
+						"useExhaustiveDependencies": "off"
+					},
+					"performance": {
+						"noImgElement": "warn"
+					},
+					"style": {
+						"noNonNullAssertion": "off",
+						"noDescendingSpecificity": "off"
+					},
+					"suspicious": {
+						"noArrayIndexKey": "off",
+						"noAssignInExpressions": "off",
+						"noUnknownAtRules": "off"
+					}
+				}
+			}
+		}
+	]
+}
