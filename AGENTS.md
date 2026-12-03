@@ -35,9 +35,12 @@ the human workflow. This file is the agent-specific delta.
 - **PDFs:** bytes live in `<dataDir>/library/`, metadata/sessions/notes in SQLite. Never concatenate
   file paths — use `services/library.ts` (`isValidPdfPath`, `resolvePdfFile`, `writePdf`,
   `deletePdfFile`). Keys must match `^\d+-[A-Za-z0-9._-]+\.pdf$` and stay inside `library/`.
-- **Schema changes:** add `src/main/services/migrations/0002_*.sql`, import it with `?raw`, and
-  append to `MIGRATIONS` in `db.ts`. Versions live in `PRAGMA user_version`; never edit an applied
-  migration.
+- **Selection annotations** (highlight, strike, note) are anchored to
+  `page_number + start_word/end_word` in `pdf_annotations`, not to DOM text. The viewer rebuilds
+  their rectangles from the measured words, so keep that anchor model when touching the text layer.
+- **Schema changes:** add a new numbered file in `src/main/services/migrations/` (next is
+  `0003_*.sql`), import it with `?raw`, and append to `MIGRATIONS` in `db.ts`. Versions live in
+  `PRAGMA user_version`; never edit an applied migration.
 - **DB rows are snake_case** (`page_number`, `note_text`); the renderer normalizes. Keep API shapes
   compatible with the web app (`files[]`, `{ session }`, `{ notes }`).
 - **No renderer network calls.** TTS is the only outbound request and runs in main
@@ -68,6 +71,20 @@ the human workflow. This file is the agent-specific delta.
   coverage; if you change them, test manually and note it.
 - `origin` fetches over HTTPS but pushes over SSH because the `gh` OAuth token lacks `workflow`
   scope. Keep the SSH push URL when changing workflows.
+
+## Git and commits
+
+- **Do not commit, amend, push, tag or open a pull request unless the user explicitly asks.** Finish
+  with the changes in the working tree and report what changed. When in doubt, leave them
+  uncommitted.
+- When asked to commit, follow the history's Conventional Commits style: `feat:`, `fix:`, `docs:`,
+  `test:`, `chore:`, `ci:`. Imperative mood, lowercase subject, no trailing period, about 72
+  characters; use the body to explain _why_, and reference issues where relevant.
+- One logical change per commit. Stage only the files that belong to it, review `git diff --cached`,
+  and never mix unrelated formatting or generated files into a feature commit.
+- Run the verification bar below before committing. Never commit `out/`, `dist/`, `test-results/`,
+  secrets, or anything from `~/.readr-desktop/`.
+- Amend only an unpushed commit and only when the user asks. Never force-push `main`.
 
 ## Verification bar
 
