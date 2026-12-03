@@ -4,6 +4,26 @@
 	"private": true,
 	"description": "Read PDFs aloud with word-synced Microsoft Edge neural voices.",
 	"author": "readr",
+	"license": "MIT",
+	"repository": {
+		"type": "git",
+		"url": "git+https://github.com/udyan-upal/readr-desktop.git"
+	},
+	"bugs": {
+		"url": "https://github.com/udyan-upal/readr-desktop/issues"
+	},
+	"homepage": "https://github.com/udyan-upal/readr-desktop#readme",
+	"packageManager": "pnpm@12.3.4",
+	"engines": {
+		"node": ">=24"
+	},
+	"keywords": [
+		"pdf",
+		"reader",
+		"text-to-speech",
+		"electron",
+		"macos"
+	],
 	"main": "out/main/index.js",
 	"scripts": {
 		"dev": "electron-vite dev",

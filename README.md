@@ -1,5 +1,8 @@
 # readr desktop
 
+[![CI](https://github.com/udyan-upal/readr-desktop/actions/workflows/ci.yml/badge.svg)](https://github.com/udyan-upal/readr-desktop/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+
 A macOS desktop build of [readr](../readr): one self-contained Electron app that opens a PDF,
 reads it aloud with word-synced Microsoft Edge neural voices, and keeps your library, reading
 position and notes on your own machine.
@@ -159,3 +162,20 @@ Security baseline: `contextIsolation`, `sandbox`, no `nodeIntegration`, a strict
 
 Out of scope in v1: AI assistant, accounts, browser extension, data import from the web app,
 Windows/Linux, signing/notarization, auto-update and sync.
+
+## Contributing
+
+Contributions are welcome — bug reports, docs, tests and features. Start with
+[CONTRIBUTING.md](CONTRIBUTING.md) for setup, project layout, quality gates and pull request
+expectations.
+
+- Follow the [Code of Conduct](CODE_OF_CONDUCT.md).
+- Report security issues privately, following [SECURITY.md](SECURITY.md) — never in a public issue.
+- Use the issue templates for bugs and feature requests; look for `good first issue` if you want a
+  small place to start.
+
+## License
+
+readr desktop is released under the [MIT License](LICENSE).
+
+Copyright © 2026 Udyan Saha Upal and readr contributors.

@@ -1,0 +1,73 @@
+name: Bug report
+description: Something in the app, build or tests is not working
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting a bug. Please search existing issues first, and never include private
+        PDFs, notes or other personal data.
+
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened?
+      description: A clear description of the problem.
+    validations:
+      required: true
+
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Open readr
+        2. Upload a PDF
+        3. Press Play
+        4. ...
+    validations:
+      required: true
+
+  - type: textarea
+    id: expected
+    attributes:
+      label: What did you expect?
+    validations:
+      required: true
+
+  - type: input
+    id: macos
+    attributes:
+      label: macOS version and architecture
+      placeholder: macOS 15.2, Apple Silicon
+    validations:
+      required: true
+
+  - type: input
+    id: version
+    attributes:
+      label: readr version or commit
+      placeholder: v0.1.0, or the commit SHA from `git rev-parse --short HEAD`
+    validations:
+      required: true
+
+  - type: dropdown
+    id: install
+    attributes:
+      label: How are you running readr?
+      options:
+        - Packaged app (dmg/zip)
+        - From source (`pnpm dev`)
+        - Other
+    validations:
+      required: true
+
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs or screenshots
+      description: Remove anything private before pasting. Terminal output from `pnpm dev` helps.
+      render: shell
+    validations:
+      required: false
