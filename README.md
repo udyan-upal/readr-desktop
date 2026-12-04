@@ -25,20 +25,24 @@ and no open port; the network is used only for text-to-speech.
 ## Develop
 
 ```sh
-pnpm install
-pnpm dev
+make install
+make dev
 ```
 
-`pnpm dev` opens the app from `readr://app/`. Vite serves the renderer through the custom scheme,
+`make dev` opens the app from `readr://app/`. Vite serves the renderer through the custom scheme,
 so `/api/*` fetches hit the in-process router in both dev and production.
+
+`make help` lists every target. Each one wraps the matching pnpm script, so `pnpm dev` etc. still
+work if you prefer them.
 
 ## Verify
 
 ```sh
-pnpm typecheck   # tsc project references
-pnpm lint        # Biome
-pnpm test        # Vitest (main process: db, library, router, API, TTS)
-pnpm test:e2e    # Playwright _electron smoke test (builds first)
+make typecheck   # tsc project references
+make lint        # Biome
+make test        # Vitest (main process: db, library, router, API, TTS)
+make e2e         # Playwright _electron smoke test (builds first)
+make check       # lint + typecheck + unit tests
 ```
 
 ## Design
