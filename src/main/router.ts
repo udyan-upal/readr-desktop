@@ -6,6 +6,7 @@ import {
 	listAnnotations,
 	updateAnnotation,
 } from './api/annotations'
+import { createBookmark, deleteBookmark, listBookmarks } from './api/bookmarks'
 import type { ApiContext, ApiHandler } from './api/context'
 import { explainSelection } from './api/define'
 import { listPdfs } from './api/list-pdfs'
@@ -38,6 +39,9 @@ const API_ROUTES: Route[] = [
 	{ method: 'POST', path: '/api/annotations', handler: createAnnotation },
 	{ method: 'PATCH', path: '/api/annotations', handler: updateAnnotation },
 	{ method: 'DELETE', path: '/api/annotations', handler: deleteAnnotation },
+	{ method: 'GET', path: '/api/bookmarks', handler: listBookmarks },
+	{ method: 'POST', path: '/api/bookmarks', handler: createBookmark },
+	{ method: 'DELETE', path: '/api/bookmarks', handler: deleteBookmark },
 	{ method: 'POST', path: '/api/tts', handler: synthesize },
 	{ method: 'GET', path: '/api/voices', handler: getVoices },
 	{ method: 'POST', path: '/api/define', handler: explainSelection },

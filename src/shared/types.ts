@@ -89,6 +89,21 @@ export interface NewAnnotation {
 	comment?: string | null
 }
 
+/** Reading bookmark as stored in SQLite (snake_case). */
+export interface PdfBookmarkRow {
+	id: string
+	pdf_path: string
+	page_number: number
+	created_at: string
+}
+
+/** Reading bookmark in the renderer: a page to return to. */
+export interface PdfBookmark {
+	id: string
+	pageNumber: number
+	createdAt: string
+}
+
 /** PDF bytes handed from the main process (menu, open panel, Finder) to the renderer. */
 export interface OpenPdfPayload {
 	name: string

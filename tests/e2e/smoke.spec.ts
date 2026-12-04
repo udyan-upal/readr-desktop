@@ -167,6 +167,47 @@ test('upload → render → notes and annotations survive relaunch', async () =>
 	expect(fs.readdirSync(libraryDir).filter((name) => name.endsWith('.pdf'))).toEqual([])
 })
 
+test('bookmarks remember a page and jump back to it', async () => {
+	const bookmarkPdf = path.join(dataDir, 'bookmarked.pdf')
+	writeFixturePdf(bookmarkPdf, ['First page text.', 'Second page text.'])
+
+	const app = await launch()
+	const page = await app.firstWindow()
+
+	await expect(page.getByText('Drop a PDF here')).toBeVisible()
+	await page.locator('input[type=file]').setInputFiles(bookmarkPdf)
+	await expect(
+		page.locator('.pdf-page-shell[data-page="1"] .pdf-textlayer span').first(),
+	).toHaveText(/First/)
+
+	// Move to the second page and bookmark it.
+	await page.locator('.reader-pagebar').getByRole('button', { name: 'Next' }).click()
+	await expect(
+		page.locator('.pdf-page-shell[data-page="2"] .pdf-textlayer span').first(),
+	).toHaveText(/Second/)
+
+	await page.getByRole('button', { name: 'Bookmarks' }).click()
+	await page.getByRole('menuitem', { name: 'Bookmark page 2' }).click()
+	await expect(page.getByRole('menuitem', { name: /^Page 2/ })).toBeVisible()
+
+	// Walk away, then use the bookmark to return to page 2.
+	await page.locator('.reader-pagebar').getByRole('button', { name: 'Prev' }).click()
+	await expect(
+		page.locator('.pdf-page-shell[data-page="1"] .pdf-textlayer span').first(),
+	).toHaveText(/First/)
+
+	await page.getByRole('button', { name: 'Bookmarks' }).click()
+	await page.getByRole('menuitem', { name: /^Page 2/ }).click()
+	await expect(page.locator('.reader-page-input')).toHaveValue('2')
+
+	// Deleting the bookmark empties the menu.
+	await page.getByRole('button', { name: 'Bookmarks' }).click()
+	await page.getByRole('button', { name: 'Delete bookmark for page 2' }).click()
+	await expect(page.getByText('No bookmarks yet.')).toBeVisible()
+
+	await app.close()
+})
+
 test('means explains a selection and saves it as a note', async () => {
 	const app = await launch()
 	const page = await app.firstWindow()

@@ -793,6 +793,157 @@ button {
 	color: var(--text-3);
 }
 
+/* ── Bookmarks menu ─────────────────────────────────────── */
+.pill-badge {
+	position: absolute;
+	top: -4px;
+	right: -4px;
+	min-width: 15px;
+	height: 15px;
+	padding: 0 4px;
+	border-radius: 99px;
+	background: var(--accent);
+	color: var(--on-accent);
+	font-size: 9.5px;
+	font-weight: 700;
+	line-height: 15px;
+	text-align: center;
+}
+.bookmarks-menu {
+	position: absolute;
+	top: calc(100% + 8px);
+	right: 0;
+	z-index: 200;
+	width: 244px;
+	padding: 6px;
+	border: 1px solid var(--border);
+	border-radius: 14px;
+	background: var(--surface);
+	box-shadow: var(--shadow-lg);
+}
+.bookmarks-head {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	padding: 6px 9px 8px;
+	color: var(--text-3);
+	font-size: 10px;
+	font-weight: 700;
+	letter-spacing: 0.08em;
+	text-transform: uppercase;
+}
+.bookmarks-total {
+	color: var(--text-3);
+	font-size: 10px;
+	letter-spacing: 0;
+}
+.bookmark-toggle {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	width: 100%;
+	padding: 8px 9px;
+	border: 0;
+	border-radius: 9px;
+	background: var(--soft);
+	color: var(--ink);
+	font-family: inherit;
+	font-size: 12.5px;
+	font-weight: 600;
+	text-align: left;
+	cursor: pointer;
+	transition: background 0.12s;
+}
+.bookmark-toggle:hover:not(:disabled) {
+	background: var(--surface-2);
+}
+.bookmark-toggle:disabled {
+	opacity: 0.6;
+	cursor: default;
+}
+.bookmarks-sep {
+	height: 1px;
+	margin: 6px 4px;
+	background: var(--border);
+}
+.bookmarks-empty {
+	padding: 10px 9px 12px;
+	color: var(--text-3);
+	font-size: 12px;
+	line-height: 1.45;
+}
+.bookmarks-error {
+	padding: 4px 9px;
+	color: var(--danger);
+	font-size: 11px;
+	line-height: 1.4;
+}
+.bookmarks-list {
+	max-height: 260px;
+	overflow-y: auto;
+}
+.bookmark-row {
+	display: flex;
+	align-items: center;
+	gap: 2px;
+	border-radius: 9px;
+}
+.bookmark-row:hover {
+	background: var(--surface-2);
+}
+.bookmark-jump {
+	display: flex;
+	align-items: baseline;
+	justify-content: space-between;
+	gap: 8px;
+	flex: 1;
+	min-width: 0;
+	padding: 8px 9px;
+	border: 0;
+	border-radius: 9px;
+	background: transparent;
+	color: var(--text-2);
+	font-family: inherit;
+	font-size: 12.5px;
+	font-weight: 500;
+	text-align: left;
+	cursor: pointer;
+}
+.bookmark-jump.current {
+	color: var(--ink);
+	font-weight: 600;
+}
+.bookmark-date {
+	flex-shrink: 0;
+	color: var(--text-3);
+	font-size: 11px;
+}
+.bookmark-remove {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	flex-shrink: 0;
+	width: 26px;
+	height: 26px;
+	margin-right: 3px;
+	border: 0;
+	border-radius: 6px;
+	background: transparent;
+	color: var(--text-3);
+	cursor: pointer;
+	transition:
+		background 0.12s,
+		color 0.12s;
+}
+.bookmark-remove:hover:not(:disabled) {
+	background: var(--danger-soft);
+	color: var(--danger);
+}
+.bookmark-remove:disabled {
+	opacity: 0.5;
+	cursor: default;
+}
+
 /* ── Utility animations ─────────────────────────────────── */
 @keyframes spin {
 	to {

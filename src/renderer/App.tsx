@@ -6,12 +6,14 @@ import type {
 	OutlineItem,
 	PageText,
 	PdfAnnotation,
+	PdfBookmark,
 	PdfNote,
 	Word,
 } from '@shared/types'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { FaHighlighter, FaNotesMedical } from 'react-icons/fa'
 import AnnotationsPanel from '@/components/AnnotationsPanel'
+import BookmarksMenu from '@/components/BookmarksMenu'
 import { BrandLockup } from '@/components/BrandLockup'
 import { ConfirmDialog } from '@/components/ConfirmDialog'
 import NotesPanel from '@/components/NotesPanel'
@@ -95,6 +97,14 @@ interface RawPdfAnnotation {
 	createdAt?: string
 }
 
+interface RawPdfBookmark {
+	id: string
+	page_number?: number
+	pageNumber?: number
+	created_at?: string
+	createdAt?: string
+}
+
 function normalizeAnnotation(annotation: RawPdfAnnotation): PdfAnnotation {
 	const type: AnnotationType =
 		annotation.type === 'strikethrough' || annotation.type === 'comment'
@@ -110,6 +120,14 @@ function normalizeAnnotation(annotation: RawPdfAnnotation): PdfAnnotation {
 		text: String(annotation.text ?? ''),
 		comment: annotation.comment ?? null,
 		createdAt: String(annotation.createdAt ?? annotation.created_at ?? ''),
+	}
+}
+
+function normalizeBookmark(bookmark: RawPdfBookmark): PdfBookmark {
+	return {
+		id: bookmark.id,
+		pageNumber: Number(bookmark.pageNumber ?? bookmark.page_number ?? 0),
+		createdAt: String(bookmark.createdAt ?? bookmark.created_at ?? ''),
 	}
 }
 
@@ -147,6 +165,7 @@ export default function Home() {
 	const [currentPdfPath, setCurrentPdfPath] = useState<string | null>(null)
 	const [deletingPath, setDeletingPath] = useState<string | null>(null)
 	const [pendingDelete, setPendingDelete] = useState<SavedPdf | null>(null)
+	const [bookmarks, setBookmarks] = useState<PdfBookmark[]>([])
 	const [isFullscreen, setIsFullscreen] = useState(false)
 
 	// Read restore path from URL on mount (e.g. /read/user_xxx%2Ffile.pdf)
@@ -367,6 +386,7 @@ export default function Home() {
 		setAllNotes([])
 		setHighlightNoteId(null)
 		setAllAnnotations([])
+		setBookmarks([])
 		setAnnotationsOpen(false)
 		setHighlightAnnotationId(null)
 		setPendingAnnotationDelete(null)
@@ -759,6 +779,54 @@ export default function Home() {
 		}
 		fetchAllAnnotations(currentPdfPath).catch(() => {})
 	}, [currentPdfPath, fetchAllAnnotations])
+
+	const fetchBookmarks = useCallback(async (path: string) => {
+		const res = await fetch(`/api/bookmarks?path=${encodeURIComponent(path)}`)
+		if (!res.ok) return
+		const data = (await res.json()) as { bookmarks?: RawPdfBookmark[] }
+		const normalized = Array.isArray(data.bookmarks)
+			? data.bookmarks.map(normalizeBookmark).sort((a, b) => a.pageNumber - b.pageNumber)
+			: []
+		setBookmarks(normalized)
+	}, [])
+
+	useEffect(() => {
+		if (!currentPdfPath) {
+			setBookmarks([])
+			return
+		}
+		fetchBookmarks(currentPdfPath).catch(() => {})
+	}, [currentPdfPath, fetchBookmarks])
+
+	const handleCreateBookmark = useCallback(
+		async (pageNumber: number) => {
+			if (!currentPdfPath) throw new Error('Missing PDF path')
+			const res = await fetch('/api/bookmarks', {
+				method: 'POST',
+				headers: { 'Content-Type': 'application/json' },
+				body: JSON.stringify({ path: currentPdfPath, pageNumber }),
+			})
+			if (!res.ok) throw new Error(await readApiError(res, 'Failed to save bookmark'))
+			const data = (await res.json()) as { bookmark?: RawPdfBookmark }
+			if (!data.bookmark) return
+			const bookmark = normalizeBookmark(data.bookmark)
+			setBookmarks((prev) =>
+				[
+					...prev.filter(
+						(item) => item.id !== bookmark.id && item.pageNumber !== bookmark.pageNumber,
+					),
+					bookmark,
+				].sort((a, b) => a.pageNumber - b.pageNumber),
+			)
+		},
+		[currentPdfPath],
+	)
+
+	const handleDeleteBookmark = useCallback(async (id: string) => {
+		const res = await fetch(`/api/bookmarks?id=${encodeURIComponent(id)}`, { method: 'DELETE' })
+		if (!res.ok) throw new Error(await readApiError(res, 'Failed to delete bookmark'))
+		setBookmarks((prev) => prev.filter((bookmark) => bookmark.id !== id))
+	}, [])
 
 	const handleCreateAnnotation = useCallback(
 		async (draft: NewAnnotation) => {
@@ -1227,6 +1295,16 @@ export default function Home() {
 					)}
 					{uploadStatus === 'error' && (
 						<span style={{ fontSize: 12, color: 'var(--danger)' }}>Save failed</span>
+					)}
+
+					{currentPdfPath && (
+						<BookmarksMenu
+							bookmarks={bookmarks}
+							currentPage={currentPage}
+							onAdd={handleCreateBookmark}
+							onDelete={handleDeleteBookmark}
+							onNavigate={handlePageChange}
+						/>
 					)}
 
 					{currentPdfPath && (
