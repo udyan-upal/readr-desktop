@@ -1,0 +1,5135 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+	<head>
+		<meta charset="UTF-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+		<title>readr — design board</title>
+		<meta
+			name="description"
+			content="A scale mockup of every screen and state in the readr macOS PDF reader."
+		/>
+		<link rel="preconnect" href="https://fonts.googleapis.com" />
+		<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+		<link
+			href="https://fonts.googleapis.com/css2?family=Caprasimo&family=Figtree:wght@400;500;600;700&display=swap"
+			rel="stylesheet"
+		/>
+		<style>
+			/* ── Design tokens (kept in sync with src/renderer/globals.css) ── */
+			:root,
+			[data-theme="light"] {
+				--bg: #f5ead8;
+				--surface: #f9f4ed;
+				--surface-2: #f3ebdf;
+				--border: rgba(32, 30, 29, 0.14);
+				--border-subtle: rgba(32, 30, 29, 0.08);
+				--text-1: #201e1d;
+				--text-2: #645c50;
+				--text-3: #82796a;
+				--accent: #c67139;
+				--accent-h: #b2622d;
+				--accent-s: #ffe1d0;
+				--accent-rgb: 198, 113, 57;
+				--ink: #8c491a;
+				--soft: #ffe1d0;
+				--on-accent: #fff9f2;
+				--highlight-bg: #eee7db;
+				--danger: #dc2626;
+				--danger-soft: rgba(220, 38, 38, 0.08);
+				--danger-border: rgba(220, 38, 38, 0.22);
+				--r: 12px;
+				--r-pill: 999px;
+				--shadow-sm: 0 1px 2px rgba(46, 43, 37, 0.06);
+				--shadow: 0 4px 16px rgba(46, 43, 37, 0.1);
+				--shadow-lg: 0 12px 32px rgba(46, 43, 37, 0.22);
+				--font-body: "Figtree", system-ui, -apple-system, "Segoe UI", sans-serif;
+				--font-display: "Caprasimo", "Figtree", system-ui, sans-serif;
+			}
+
+			[data-theme="sepia"] {
+				--bg: #efe0c4;
+				--surface: #f7ecd8;
+				--surface-2: #f0e3cc;
+				--border: rgba(46, 43, 37, 0.18);
+				--border-subtle: rgba(46, 43, 37, 0.1);
+				--text-1: #2e2b25;
+				--text-2: #645c50;
+				--text-3: #82796a;
+				--accent: #b2622d;
+				--accent-h: #8c491a;
+				--accent-s: #ecd4b8;
+				--accent-rgb: 178, 98, 45;
+				--ink: #643312;
+				--soft: #ffe1d0;
+				--on-accent: #fff9f2;
+				--highlight-bg: #ebddc5;
+				--danger: #c53030;
+				--danger-soft: rgba(197, 48, 48, 0.09);
+				--danger-border: rgba(197, 48, 48, 0.24);
+				--shadow-sm: 0 1px 2px rgba(46, 43, 37, 0.08);
+				--shadow: 0 4px 16px rgba(46, 43, 37, 0.13);
+				--shadow-lg: 0 12px 32px rgba(46, 43, 37, 0.24);
+			}
+
+			[data-theme="dark"] {
+				--bg: #201e1d;
+				--surface: #2e2b25;
+				--surface-2: #38342c;
+				--border: rgba(249, 244, 237, 0.16);
+				--border-subtle: rgba(249, 244, 237, 0.09);
+				--text-1: #f9f4ed;
+				--text-2: #c0b6a5;
+				--text-3: #a19786;
+				--accent: #f6a06b;
+				--accent-h: #d67f48;
+				--accent-s: #402d21;
+				--accent-rgb: 246, 160, 107;
+				--ink: #ffc6a5;
+				--soft: #643312;
+				--on-accent: #201e1d;
+				--highlight-bg: #474238;
+				--danger: #f87171;
+				--danger-soft: rgba(248, 113, 113, 0.14);
+				--danger-border: rgba(248, 113, 113, 0.32);
+				--shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.3);
+				--shadow: 0 4px 16px rgba(0, 0, 0, 0.35);
+				--shadow-lg: 0 12px 32px rgba(0, 0, 0, 0.45);
+			}
+
+			* {
+				box-sizing: border-box;
+			}
+
+			[hidden] {
+				display: none !important;
+			}
+
+			html {
+				scroll-behavior: smooth;
+			}
+
+			body {
+				margin: 0;
+				background: var(--bg);
+				color: var(--text-1);
+				font-family: var(--font-body);
+				-webkit-font-smoothing: antialiased;
+				-moz-osx-font-smoothing: grayscale;
+				transition:
+					background 0.2s,
+					color 0.2s;
+			}
+
+			button {
+				font-family: inherit;
+				cursor: pointer;
+			}
+
+			::selection {
+				background: var(--soft);
+				color: var(--text-1);
+			}
+
+			:focus-visible {
+				outline: 2px solid var(--accent);
+				outline-offset: 2px;
+				border-radius: var(--r-pill);
+			}
+
+			/* ── Board chrome ─────────────────────────────────── */
+			.board-top {
+				position: sticky;
+				top: 0;
+				z-index: 100;
+				background: color-mix(in srgb, var(--bg) 88%, transparent);
+				border-bottom: 1px solid var(--border);
+				backdrop-filter: blur(16px);
+			}
+
+			.board-top-inner {
+				max-width: 1400px;
+				margin: 0 auto;
+				padding: 12px 28px;
+				display: flex;
+				align-items: center;
+				gap: 20px;
+			}
+
+			.board-brand {
+				display: flex;
+				align-items: center;
+				gap: 12px;
+				flex-shrink: 0;
+			}
+
+			.board-brand .logo {
+				height: 30px;
+			}
+
+			.board-label {
+				display: flex;
+				flex-direction: column;
+				line-height: 1.2;
+				padding-left: 12px;
+				border-left: 1px solid var(--border);
+			}
+
+			.board-label b {
+				font-size: 12px;
+				font-weight: 600;
+				letter-spacing: 0.02em;
+			}
+
+			.board-label span {
+				font-size: 10px;
+				letter-spacing: 0.1em;
+				text-transform: uppercase;
+				color: var(--text-3);
+			}
+
+			.board-spacer {
+				flex: 1;
+			}
+
+			.prototype-link {
+				display: inline-flex;
+				align-items: center;
+				gap: 7px;
+				padding: 8px 14px;
+				border: 0;
+				border-radius: var(--r-pill);
+				background: var(--accent);
+				color: var(--on-accent);
+				font-family: var(--font-body);
+				font-size: 12px;
+				font-weight: 700;
+				text-decoration: none;
+				white-space: nowrap;
+				cursor: pointer;
+			}
+
+			.prototype-link:hover {
+				background: var(--accent-h);
+			}
+
+			.prototype-link .i {
+				width: 12px;
+				height: 12px;
+			}
+
+			.toc .toc-live {
+				border-color: var(--accent);
+				background: var(--accent);
+				color: var(--on-accent);
+			}
+
+			.toc .toc-live:hover {
+				border-color: var(--accent-h);
+				background: var(--accent-h);
+				color: var(--on-accent);
+			}
+
+			.toc .toc-live .num {
+				color: var(--on-accent);
+				opacity: 0.8;
+			}
+
+			.board-jump {
+				display: flex;
+				align-items: center;
+				gap: 6px;
+				font-size: 11.5px;
+				color: var(--text-3);
+				white-space: nowrap;
+			}
+
+			.board-jump b {
+				color: var(--text-2);
+				font-weight: 600;
+			}
+
+			.theme-switch {
+				display: flex;
+				align-items: center;
+				gap: 3px;
+				padding: 4px;
+				border: 1px solid var(--border);
+				border-radius: var(--r-pill);
+				background: var(--surface);
+				flex-shrink: 0;
+			}
+
+			.theme-switch button {
+				display: inline-flex;
+				align-items: center;
+				gap: 6px;
+				padding: 6px 11px;
+				border: 0;
+				border-radius: var(--r-pill);
+				background: transparent;
+				color: var(--text-2);
+				font-size: 11.5px;
+				font-weight: 600;
+				transition:
+					background 0.14s,
+					color 0.14s;
+			}
+
+			.theme-switch button:hover {
+				background: var(--surface-2);
+				color: var(--text-1);
+			}
+
+			.theme-switch button.active {
+				background: var(--accent);
+				color: var(--on-accent);
+			}
+
+			.theme-switch .dot {
+				width: 11px;
+				height: 11px;
+				border-radius: 50%;
+				box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.18);
+			}
+
+			main {
+				max-width: 1400px;
+				margin: 0 auto;
+				padding: 0 28px 40px;
+			}
+
+			.intro {
+				display: grid;
+				grid-template-columns: 1.35fr 0.65fr;
+				gap: 48px;
+				align-items: end;
+				padding: 64px 0 40px;
+				border-bottom: 1px solid var(--border);
+			}
+
+			.kicker {
+				margin: 0 0 10px;
+				font-size: 10px;
+				font-weight: 700;
+				letter-spacing: 0.16em;
+				text-transform: uppercase;
+				color: var(--accent);
+			}
+
+			.intro h1 {
+				margin: 0 0 14px;
+				font-family: var(--font-display);
+				font-weight: 400;
+				font-size: clamp(42px, 5vw, 66px);
+				line-height: 1.02;
+				letter-spacing: -0.01em;
+			}
+
+			.intro p {
+				max-width: 660px;
+				margin: 0;
+				font-size: 14.5px;
+				line-height: 1.65;
+				color: var(--text-2);
+			}
+
+			.intro-side {
+				border-left: 1px solid var(--border);
+				padding-left: 32px;
+			}
+
+			.spec-list {
+				list-style: none;
+				margin: 0;
+				padding: 0;
+				display: flex;
+				flex-direction: column;
+				gap: 8px;
+				font-size: 12.5px;
+				line-height: 1.4;
+				color: var(--text-3);
+			}
+
+			.spec-list li {
+				display: flex;
+				align-items: baseline;
+				gap: 8px;
+			}
+
+			.spec-list b {
+				min-width: 72px;
+				color: var(--text-1);
+				font-weight: 600;
+			}
+
+			.toc {
+				display: grid;
+				grid-template-columns: repeat(4, minmax(0, 1fr));
+				gap: 9px;
+				padding: 28px 0 48px;
+			}
+
+			.toc a,
+			.toc button {
+				display: flex;
+				align-items: center;
+				gap: 10px;
+				padding: 11px 13px;
+				border: 1px solid var(--border);
+				border-radius: 12px;
+				background: var(--surface);
+				color: var(--text-2);
+				font-family: var(--font-body);
+				font-size: 12.5px;
+				font-weight: 600;
+				text-align: left;
+				text-decoration: none;
+				cursor: pointer;
+				transition:
+					border-color 0.14s,
+					background 0.14s,
+					color 0.14s,
+					transform 0.14s;
+			}
+
+			.toc a:hover,
+			.toc button:hover {
+				border-color: var(--accent);
+				background: var(--soft);
+				color: var(--ink);
+				transform: translateY(-1px);
+			}
+
+			.toc .num {
+				font-size: 10px;
+				font-weight: 700;
+				letter-spacing: 0.08em;
+				color: var(--accent);
+			}
+
+			/* ── Screen frames ────────────────────────────────── */
+			.screen-block {
+				margin-bottom: 60px;
+				scroll-margin-top: 88px;
+			}
+
+			.screen-meta {
+				display: flex;
+				align-items: flex-start;
+				gap: 14px;
+				margin-bottom: 13px;
+			}
+
+			.screen-num {
+				padding-top: 5px;
+				font-size: 11px;
+				font-weight: 700;
+				letter-spacing: 0.1em;
+				color: var(--accent);
+			}
+
+			.screen-meta h2 {
+				margin: 0 0 4px;
+				font-family: var(--font-display);
+				font-weight: 400;
+				font-size: 29px;
+				line-height: 1.1;
+			}
+
+			.screen-meta p {
+				max-width: 760px;
+				margin: 0;
+				font-size: 13px;
+				line-height: 1.5;
+				color: var(--text-2);
+			}
+
+			.screen-tags {
+				display: flex;
+				flex-wrap: wrap;
+				justify-content: flex-end;
+				gap: 6px;
+				margin-left: auto;
+				padding-top: 3px;
+			}
+
+			.tag {
+				padding: 4px 9px;
+				border: 1px solid var(--border);
+				border-radius: var(--r-pill);
+				background: var(--surface);
+				color: var(--text-3);
+				font-size: 9.5px;
+				font-weight: 700;
+				letter-spacing: 0.07em;
+				text-transform: uppercase;
+				white-space: nowrap;
+			}
+
+			.screen-stage {
+				position: relative;
+				aspect-ratio: 16 / 10;
+				overflow: hidden;
+				border: 1px solid var(--border);
+				border-radius: 18px;
+				background: var(--surface);
+				box-shadow:
+					0 26px 64px rgba(32, 26, 18, 0.14),
+					0 2px 8px rgba(32, 26, 18, 0.06);
+			}
+
+			.screen {
+				position: absolute;
+				top: 0;
+				left: 0;
+				width: 1440px;
+				height: 900px;
+				overflow: hidden;
+				background: var(--bg);
+				color: var(--text-1);
+				font-family: var(--font-body);
+				transform-origin: top left;
+			}
+
+			.screen-note {
+				display: grid;
+				grid-template-columns: 1fr 1fr;
+				gap: 26px;
+				margin-top: 11px;
+				font-size: 12px;
+				line-height: 1.55;
+				color: var(--text-3);
+			}
+
+			.screen-note b {
+				color: var(--text-2);
+				font-weight: 600;
+			}
+
+			/* ── Shared app primitives ────────────────────────── */
+			.logo {
+				display: block;
+				width: auto;
+				height: 42px;
+				flex-shrink: 0;
+			}
+
+			.i {
+				display: block;
+				width: 16px;
+				height: 16px;
+				flex-shrink: 0;
+			}
+
+			.i.sm {
+				width: 14px;
+				height: 14px;
+			}
+
+			.i.xs {
+				width: 11px;
+				height: 11px;
+			}
+
+			.btn {
+				display: inline-flex;
+				align-items: center;
+				gap: 7px;
+				padding: 7px 14px;
+				border: 1px solid var(--border);
+				border-radius: var(--r-pill);
+				background: transparent;
+				color: var(--text-1);
+				font-size: 13.5px;
+				font-weight: 500;
+				line-height: 1.2;
+				white-space: nowrap;
+				transition:
+					background 0.14s,
+					color 0.14s,
+					border-color 0.14s;
+			}
+
+			.btn:hover {
+				background: var(--soft);
+				border-color: var(--accent);
+				color: var(--ink);
+			}
+
+			.btn.active {
+				background: var(--soft);
+				border-color: var(--accent);
+				color: var(--ink);
+			}
+
+			.btn.icon-only {
+				position: relative;
+				width: 32px;
+				height: 32px;
+				padding: 0;
+				justify-content: center;
+			}
+
+			.badge {
+				position: absolute;
+				top: -4px;
+				right: -4px;
+				min-width: 15px;
+				height: 15px;
+				padding: 0 4px;
+				border-radius: var(--r-pill);
+				background: var(--accent);
+				color: var(--on-accent);
+				font-size: 9.5px;
+				font-weight: 700;
+				line-height: 15px;
+				text-align: center;
+			}
+
+			.btn-primary {
+				display: inline-flex;
+				align-items: center;
+				justify-content: center;
+				gap: 8px;
+				padding: 9px 18px;
+				border: 0;
+				border-radius: var(--r-pill);
+				background: var(--accent);
+				color: var(--on-accent);
+				font-size: 13.5px;
+				font-weight: 600;
+			}
+
+			.btn-primary.sm {
+				padding: 7px 14px;
+				font-size: 12px;
+			}
+
+			.app-header {
+				display: flex;
+				align-items: center;
+				justify-content: space-between;
+				gap: 16px;
+				height: 59px;
+				flex: 0 0 59px;
+				padding: 0 20px;
+				border-bottom: 1px solid var(--border);
+				background: var(--bg);
+			}
+
+			.app-header .left,
+			.app-header .right {
+				display: flex;
+				align-items: center;
+				gap: 8px;
+				min-width: 0;
+			}
+
+			.app-header .left {
+				flex: 1;
+			}
+
+			.app-header .right {
+				flex-shrink: 0;
+			}
+
+			.back-btn {
+				margin-left: -6px;
+				color: var(--text-2);
+			}
+
+			.back-btn:hover {
+				color: var(--ink);
+			}
+
+			.doc-title {
+				min-width: 0;
+				overflow: hidden;
+				color: var(--text-1);
+				font-size: 13px;
+				font-weight: 600;
+				letter-spacing: 0.005em;
+				white-space: nowrap;
+				text-overflow: ellipsis;
+			}
+
+			.progress {
+				height: 3px;
+				flex: 0 0 3px;
+				background: var(--border-subtle);
+			}
+
+			.progress span {
+				display: block;
+				height: 100%;
+				border-radius: 0 999px 999px 0;
+				background: var(--accent);
+			}
+
+			/* ── Home ─────────────────────────────────────────── */
+			.home-screen {
+				display: flex;
+				flex-direction: column;
+				height: 100%;
+			}
+
+			.home {
+				flex: 1;
+				display: flex;
+				flex-direction: column;
+				align-items: center;
+				padding: 64px 24px 48px;
+				overflow: hidden;
+			}
+
+			.home-inner {
+				width: 100%;
+				max-width: 600px;
+			}
+
+			.home h1 {
+				margin: 0 0 8px;
+				font-family: var(--font-display);
+				font-weight: 400;
+				font-size: 30px;
+				letter-spacing: 0.01em;
+				text-align: center;
+			}
+
+			.home-sub {
+				margin: 0 0 36px;
+				font-size: 14px;
+				color: var(--text-3);
+				text-align: center;
+			}
+
+			.dropzone {
+				padding: 52px 32px;
+				border: 1.5px dashed var(--border);
+				border-radius: 24px;
+				background: var(--surface);
+				box-shadow: var(--shadow-sm);
+				text-align: center;
+			}
+
+			.drop-icon {
+				display: flex;
+				align-items: center;
+				justify-content: center;
+				width: 56px;
+				height: 56px;
+				margin: 0 auto 16px;
+				border-radius: 18px;
+				background: var(--accent-s);
+				color: var(--accent);
+			}
+
+			.drop-icon .i {
+				width: 26px;
+				height: 26px;
+			}
+
+			.drop-title {
+				margin-bottom: 7px;
+				font-family: var(--font-display);
+				font-size: 20px;
+				color: var(--text-1);
+			}
+
+			.drop-sub {
+				font-size: 13px;
+				color: var(--text-3);
+			}
+
+			.library {
+				margin-top: 48px;
+			}
+
+			.lib-head {
+				display: flex;
+				align-items: center;
+				gap: 10px;
+				margin-bottom: 14px;
+			}
+
+			.lib-head span {
+				font-size: 10px;
+				font-weight: 700;
+				letter-spacing: 0.12em;
+				text-transform: uppercase;
+				color: var(--text-3);
+			}
+
+			.lib-head .rule {
+				flex: 1;
+				height: 1px;
+				background: var(--border-subtle);
+			}
+
+			.lib-list {
+				list-style: none;
+				margin: 0;
+				padding: 0;
+				display: flex;
+				flex-direction: column;
+				gap: 8px;
+			}
+
+			.lib-item {
+				display: flex;
+				align-items: center;
+				gap: 12px;
+				padding: 10px 12px 10px 14px;
+				border: 1px solid var(--border);
+				border-radius: 18px;
+				background: var(--surface);
+			}
+
+			.doc-icon {
+				display: flex;
+				align-items: center;
+				justify-content: center;
+				width: 38px;
+				height: 38px;
+				flex-shrink: 0;
+				border-radius: 12px;
+				background: var(--accent-s);
+				color: var(--accent);
+			}
+
+			.lib-meta {
+				flex: 1;
+				min-width: 0;
+			}
+
+			.lib-name {
+				overflow: hidden;
+				font-size: 14px;
+				font-weight: 600;
+				text-overflow: ellipsis;
+				white-space: nowrap;
+			}
+
+			.lib-sub {
+				margin-top: 2px;
+				font-size: 12px;
+				color: var(--text-3);
+			}
+
+			.lib-actions {
+				display: flex;
+				align-items: center;
+				gap: 8px;
+				flex-shrink: 0;
+			}
+
+			.icon-danger {
+				display: flex;
+				align-items: center;
+				justify-content: center;
+				width: 30px;
+				height: 30px;
+				padding: 0;
+				border: 0;
+				border-radius: 8px;
+				background: transparent;
+				color: var(--text-3);
+			}
+
+			.icon-danger:hover {
+				background: var(--surface-2);
+				color: var(--danger);
+			}
+
+			/* ── Reader shell ─────────────────────────────────── */
+			.reader-screen {
+				position: relative;
+				display: flex;
+				flex-direction: column;
+				height: 100%;
+			}
+
+			.app-body {
+				display: flex;
+				flex: 1;
+				min-height: 0;
+			}
+
+			.outline {
+				display: flex;
+				flex-direction: column;
+				width: 260px;
+				flex: 0 0 260px;
+				overflow: hidden;
+				border-right: 1px solid var(--border);
+				background: var(--bg);
+			}
+
+			.outline-head {
+				display: flex;
+				align-items: center;
+				justify-content: space-between;
+				gap: 8px;
+				padding: 10px 10px 8px 18px;
+			}
+
+			.outline-title {
+				font-size: 10px;
+				font-weight: 700;
+				letter-spacing: 0.12em;
+				text-transform: uppercase;
+				color: var(--text-3);
+			}
+
+			.mini-btn {
+				display: flex;
+				align-items: center;
+				justify-content: center;
+				width: 28px;
+				height: 28px;
+				padding: 0;
+				border: 1px solid var(--border);
+				border-radius: var(--r-pill);
+				background: transparent;
+				color: var(--text-3);
+			}
+
+			.mini-btn:hover {
+				border-color: var(--accent);
+				background: var(--soft);
+				color: var(--ink);
+			}
+
+			.outline-list {
+				list-style: none;
+				margin: 0;
+				padding: 0 8px 12px;
+			}
+
+			.outline-item {
+				display: flex;
+				align-items: center;
+				gap: 4px;
+				padding: 6px 8px;
+				border-radius: var(--r-pill);
+				color: var(--text-2);
+				font-size: 13px;
+				line-height: 20px;
+			}
+
+			.outline-item:hover {
+				background: var(--surface-2);
+			}
+
+			.outline-item.active {
+				background: var(--soft);
+				color: var(--ink);
+				font-weight: 600;
+			}
+
+			.outline-item .tw {
+				display: flex;
+				align-items: center;
+				justify-content: center;
+				width: 16px;
+				height: 20px;
+				flex-shrink: 0;
+				color: var(--text-3);
+			}
+
+			.outline-item .label {
+				overflow: hidden;
+				flex: 1;
+				padding: 0 4px;
+				text-overflow: ellipsis;
+				white-space: nowrap;
+			}
+
+			.outline-item .pg {
+				flex-shrink: 0;
+				font-size: 11px;
+				font-weight: 600;
+				color: var(--text-3);
+			}
+
+			.outline-item.active .pg {
+				color: var(--ink);
+			}
+
+			.outline-item.depth-1 {
+				padding-left: 26px;
+			}
+
+			.reader-main {
+				display: flex;
+				flex-direction: column;
+				flex: 1;
+				min-width: 0;
+			}
+
+			.pagebar {
+				display: flex;
+				align-items: center;
+				justify-content: space-between;
+				gap: 12px;
+				height: 49px;
+				flex: 0 0 49px;
+				padding: 8px 16px;
+				border-bottom: 1px solid var(--border);
+				background: var(--bg);
+				color: var(--text-2);
+				font-size: 13px;
+			}
+
+			.page-count {
+				display: flex;
+				align-items: center;
+				gap: 8px;
+				color: var(--text-3);
+			}
+
+			.page-input {
+				width: 58px;
+				padding: 4px 8px;
+				border: 1px solid var(--border);
+				border-radius: var(--r-pill);
+				background: var(--surface);
+				color: var(--text-1);
+				font-size: 13px;
+				font-weight: 600;
+				text-align: center;
+			}
+
+			.page-total {
+				font-size: 12.5px;
+				color: var(--text-3);
+			}
+
+			.scroll {
+				position: relative;
+				flex: 1;
+				min-height: 0;
+				overflow: hidden;
+				padding: 24px 24px 104px;
+				background: var(--bg);
+			}
+
+			/* ── The rendered PDF page ────────────────────────── */
+			.paper-wrap {
+				position: relative;
+				width: 660px;
+				margin: 0 auto;
+			}
+
+			.paper {
+				min-height: 980px;
+				padding: 64px 70px 80px;
+				border-radius: 2px;
+				background: #fdfaf3;
+				color: #2c2620;
+				box-shadow:
+					0 18px 40px rgba(32, 26, 18, 0.18),
+					0 2px 6px rgba(32, 26, 18, 0.08);
+				font-family: Georgia, "Iowan Old Style", "Times New Roman", serif;
+			}
+
+			.paper-running {
+				display: flex;
+				justify-content: space-between;
+				margin-bottom: 40px;
+				padding-bottom: 10px;
+				border-bottom: 1px solid rgba(44, 38, 32, 0.12);
+				color: #8f8578;
+				font-family: var(--font-body);
+				font-size: 8.5px;
+				font-weight: 600;
+				letter-spacing: 0.14em;
+				text-transform: uppercase;
+			}
+
+			.paper .kicker {
+				margin: 0 0 14px;
+				color: #a8612e;
+				font-family: var(--font-body);
+				font-size: 9px;
+				font-weight: 700;
+				letter-spacing: 0.18em;
+				text-transform: uppercase;
+			}
+
+			.paper h1 {
+				margin: 0 0 20px;
+				color: #241f1a;
+				font-family: Georgia, serif;
+				font-size: 38px;
+				font-weight: 400;
+				letter-spacing: -0.01em;
+				line-height: 1.15;
+			}
+
+			.paper .lede {
+				margin: 0 0 22px;
+				color: #4a4036;
+				font-size: 17px;
+				line-height: 1.65;
+			}
+
+			.paper p {
+				margin: 0 0 16px;
+				font-size: 15px;
+				line-height: 1.78;
+			}
+
+			.paper .dropcap::first-letter {
+				float: left;
+				padding: 6px 8px 0 0;
+				color: #a8612e;
+				font-family: Caprasimo, Georgia, serif;
+				font-size: 56px;
+				line-height: 0.82;
+			}
+
+			.paper .pullquote {
+				margin: 26px 0;
+				padding: 2px 0 2px 18px;
+				border-left: 2px solid #c67139;
+				color: #5c4b3b;
+				font-size: 18px;
+				font-style: italic;
+				line-height: 1.5;
+			}
+
+			.paper .footnote {
+				margin-top: 34px;
+				padding-top: 12px;
+				border-top: 1px solid rgba(44, 38, 32, 0.12);
+				color: #7d7264;
+				font-size: 11.5px;
+				line-height: 1.55;
+			}
+
+			.paper .hl {
+				background: rgba(245, 200, 76, 0.52);
+				box-shadow: 0 0 0 1px rgba(245, 200, 76, 0.16);
+			}
+
+			.paper .hl.green {
+				background: rgba(123, 216, 143, 0.46);
+				box-shadow: 0 0 0 1px rgba(123, 216, 143, 0.16);
+			}
+
+			.paper .hl.blue {
+				background: rgba(127, 179, 255, 0.44);
+				box-shadow: 0 0 0 1px rgba(127, 179, 255, 0.16);
+			}
+
+			.paper .hl.pink {
+				background: rgba(255, 158, 199, 0.45);
+				box-shadow: 0 0 0 1px rgba(255, 158, 199, 0.16);
+			}
+
+			.paper .strike {
+				text-decoration: line-through;
+				text-decoration-color: #4b4238;
+				text-decoration-thickness: 1.5px;
+			}
+
+			.paper .cmt {
+				border-bottom: 2px dotted #c67139;
+			}
+
+			.paper .spoken {
+				border-radius: 3px;
+				background: rgba(198, 113, 57, 0.28);
+				box-shadow: 0 0 0 1.5px rgba(198, 113, 57, 0.44);
+			}
+
+			.paper .selection {
+				border-radius: 2px;
+				background: rgba(198, 113, 57, 0.26);
+				box-shadow: 0 0 0 1px rgba(198, 113, 57, 0.12);
+			}
+
+			.page-marker {
+				position: absolute;
+				z-index: 4;
+				display: flex;
+				align-items: center;
+				justify-content: center;
+				width: 20px;
+				height: 20px;
+				padding: 0;
+				border: 1px solid var(--border);
+				border-radius: var(--r-pill);
+				background: var(--surface);
+				color: var(--accent);
+				box-shadow: var(--shadow-sm);
+			}
+
+			.page-marker .i {
+				width: 10px;
+				height: 10px;
+			}
+
+			.note-marker {
+				position: absolute;
+				right: -29px;
+				z-index: 4;
+				display: flex;
+				align-items: center;
+				justify-content: center;
+				width: 22px;
+				height: 22px;
+				padding: 0;
+				border: 0;
+				background: transparent;
+				color: var(--accent);
+				filter: drop-shadow(0 1px 2px rgba(198, 113, 57, 0.25));
+			}
+
+			.note-marker .i {
+				width: 15px;
+				height: 15px;
+			}
+
+			/* ── Annotation selection toolbar ─────────────────── */
+			.annot-toolbar {
+				position: absolute;
+				z-index: 8;
+				display: flex;
+				align-items: center;
+				gap: 5px;
+				padding: 7px 9px;
+				border: 1px solid var(--border);
+				border-radius: 12px;
+				background: var(--surface);
+				box-shadow: var(--shadow-lg);
+			}
+
+			.tb-label {
+				margin-right: 2px;
+				color: var(--text-3);
+				font-size: 10px;
+				font-weight: 700;
+				letter-spacing: 0.08em;
+				text-transform: uppercase;
+			}
+
+			.swatch {
+				width: 19px;
+				height: 19px;
+				padding: 0;
+				border: 1.5px solid rgba(0, 0, 0, 0.12);
+				border-radius: 50%;
+			}
+
+			.tb-sep {
+				width: 1px;
+				height: 20px;
+				margin: 0 2px;
+				background: var(--border);
+			}
+
+			.tool {
+				display: inline-flex;
+				align-items: center;
+				gap: 5px;
+				padding: 5px 8px;
+				border: 0;
+				border-radius: 7px;
+				background: transparent;
+				color: var(--text-2);
+				font-size: 12px;
+				font-weight: 600;
+			}
+
+			.tool:hover {
+				background: var(--surface-2);
+				color: var(--text-1);
+			}
+
+			/* ── Note editor popover ──────────────────────────── */
+			.note-pop {
+				position: absolute;
+				z-index: 10;
+				width: 300px;
+				padding: 12px;
+				border: 1px solid var(--border);
+				border-radius: 14px;
+				background: var(--surface);
+				box-shadow: var(--shadow-lg);
+			}
+
+			.pop-head {
+				margin-bottom: 8px;
+				color: var(--text-3);
+				font-size: 11px;
+				font-weight: 700;
+				letter-spacing: 0.06em;
+				text-transform: uppercase;
+			}
+
+			.pop-ta {
+				width: 100%;
+				min-height: 108px;
+				padding: 8px 10px;
+				border: 1.5px solid var(--border);
+				border-radius: 8px;
+				background: var(--surface-2);
+				color: var(--text-1);
+				font-family: var(--font-body);
+				font-size: 13.5px;
+				line-height: 1.5;
+				white-space: pre-wrap;
+			}
+
+			.pop-ta.focus {
+				border-color: var(--accent);
+				background: var(--surface);
+				box-shadow: 0 0 0 3px var(--accent-s);
+			}
+
+			.caret {
+				display: inline-block;
+				width: 1px;
+				height: 15px;
+				margin-left: 1px;
+				vertical-align: -2px;
+				background: var(--text-1);
+				animation: blink 1.1s steps(2, start) infinite;
+			}
+
+			@keyframes blink {
+				50% {
+					opacity: 0;
+				}
+			}
+
+			.pop-actions {
+				display: flex;
+				justify-content: flex-end;
+				gap: 6px;
+				margin-top: 8px;
+			}
+
+			.pop-hint {
+				margin-top: 6px;
+				color: var(--text-3);
+				font-size: 11px;
+			}
+
+			.btn-mini {
+				padding: 5px 10px;
+				border: 1.5px solid transparent;
+				border-radius: 7px;
+				font-size: 12px;
+				font-weight: 600;
+			}
+
+			.btn-mini.cancel {
+				border-color: var(--border);
+				background: var(--bg);
+				color: var(--text-2);
+			}
+
+			.btn-mini.save {
+				background: var(--accent);
+				color: #fff;
+			}
+
+			.btn-mini.delete {
+				margin-right: auto;
+				background: var(--danger);
+				color: #fff;
+			}
+
+			/* ── Side panels ──────────────────────────────────── */
+			.side-panel {
+				display: flex;
+				flex-direction: column;
+				width: 280px;
+				flex: 0 0 280px;
+				min-height: 0;
+				overflow: hidden;
+				border-left: 1px solid var(--border);
+				background: var(--surface);
+			}
+
+			.side-panel.narrow {
+				width: 256px;
+				flex-basis: 256px;
+			}
+
+			.panel-head {
+				display: flex;
+				align-items: center;
+				gap: 8px;
+				flex-shrink: 0;
+				padding: 13px 14px 11px;
+				border-bottom: 1px solid var(--border-subtle);
+				color: var(--text-3);
+				font-size: 12px;
+				font-weight: 700;
+				letter-spacing: 0.05em;
+				text-transform: uppercase;
+			}
+
+			.panel-head .i {
+				color: var(--accent);
+			}
+
+			.panel-badge {
+				margin-left: auto;
+				padding: 1px 7px;
+				border-radius: var(--r-pill);
+				background: var(--accent-s);
+				color: var(--accent);
+				font-size: 10px;
+				font-weight: 700;
+				letter-spacing: 0;
+				text-transform: none;
+			}
+
+			.panel-list {
+				flex: 1;
+				overflow: hidden;
+				padding: 6px 0;
+			}
+
+			.panel-page {
+				display: block;
+				padding: 6px 14px;
+				color: var(--text-3);
+				font-size: 10px;
+				font-weight: 700;
+				letter-spacing: 0.08em;
+				text-transform: uppercase;
+			}
+
+			.panel-page.current {
+				color: var(--accent);
+			}
+
+			.ann-item {
+				display: flex;
+				gap: 7px;
+				margin: 0 8px 3px;
+				padding: 8px;
+				border-radius: 8px;
+			}
+
+			.ann-item:hover,
+			.ann-item.is-hover {
+				background: var(--bg);
+			}
+
+			.ann-dot {
+				width: 8px;
+				height: 8px;
+				flex-shrink: 0;
+				margin-top: 5px;
+				border-radius: 50%;
+				background: var(--text-3);
+			}
+
+			.ann-dot.yellow {
+				background: #f5c84c;
+			}
+
+			.ann-dot.green {
+				background: #7bd88f;
+			}
+
+			.ann-dot.blue {
+				background: #7fb3ff;
+			}
+
+			.ann-dot.orange {
+				background: var(--accent);
+			}
+
+			.ann-body {
+				flex: 1;
+				min-width: 0;
+			}
+
+			.ann-quote {
+				margin: 0;
+				color: var(--text-2);
+				font-size: 12.5px;
+				font-style: italic;
+				line-height: 1.5;
+			}
+
+			.ann-comment {
+				margin: 4px 0 0;
+				color: var(--text-1);
+				font-size: 12px;
+				line-height: 1.45;
+			}
+
+			.ann-meta {
+				display: block;
+				margin-top: 4px;
+				color: var(--text-3);
+				font-size: 10.5px;
+			}
+
+			.row-actions {
+				display: flex;
+				gap: 2px;
+				flex-shrink: 0;
+				opacity: 0;
+			}
+
+			.ann-item:hover .row-actions,
+			.ann-item.is-hover .row-actions {
+				opacity: 1;
+			}
+
+			.row-btn {
+				display: flex;
+				align-items: center;
+				justify-content: center;
+				width: 24px;
+				height: 24px;
+				padding: 0;
+				border: 0;
+				border-radius: 5px;
+				background: transparent;
+				color: var(--text-3);
+			}
+
+			.row-btn:hover {
+				background: var(--border-subtle);
+				color: var(--text-1);
+			}
+
+			.row-btn.danger:hover {
+				background: var(--danger-soft);
+				color: var(--danger);
+			}
+
+			.note-text {
+				margin: 0;
+				color: var(--text-2);
+				font-size: 12.5px;
+				line-height: 1.55;
+			}
+
+			/* ── Floating player ──────────────────────────────── */
+			.player {
+				position: absolute;
+				left: 50%;
+				bottom: 18px;
+				z-index: 14;
+				display: flex;
+				align-items: center;
+				gap: 10px;
+				width: min(720px, calc(100% - 24px));
+				padding: 8px 12px 8px 8px;
+				border: 1px solid var(--border);
+				border-radius: var(--r-pill);
+				background: var(--surface);
+				box-shadow: var(--shadow-lg);
+				transform: translateX(-50%);
+			}
+
+			.play {
+				display: flex;
+				align-items: center;
+				justify-content: center;
+				width: 38px;
+				height: 38px;
+				flex-shrink: 0;
+				padding: 0;
+				border: 0;
+				border-radius: 50%;
+				background: var(--accent);
+				color: var(--on-accent);
+			}
+
+			.play .i {
+				width: 15px;
+				height: 15px;
+			}
+
+			.play .i.play-icon {
+				margin-left: 2px;
+			}
+
+			.meter {
+				display: flex;
+				flex: 1;
+				flex-direction: column;
+				gap: 4px;
+				min-width: 0;
+				padding: 0 2px;
+			}
+
+			.track {
+				height: 4px;
+				overflow: hidden;
+				border-radius: var(--r-pill);
+				background: var(--border);
+			}
+
+			.track span {
+				display: block;
+				height: 100%;
+				border-radius: var(--r-pill);
+				background: var(--accent);
+			}
+
+			.status-row {
+				display: flex;
+				align-items: center;
+				gap: 6px;
+				min-width: 0;
+				color: var(--text-3);
+				font-size: 11.5px;
+				line-height: 1.2;
+			}
+
+			.status {
+				color: var(--text-2);
+				font-weight: 600;
+				white-space: nowrap;
+			}
+
+			.dot {
+				opacity: 0.7;
+			}
+
+			.voice-wrap {
+				position: relative;
+				min-width: 0;
+			}
+
+			.voice-btn {
+				display: inline-flex;
+				align-items: center;
+				gap: 3px;
+				padding: 0;
+				border: 0;
+				background: transparent;
+				color: inherit;
+				font-size: 11.5px;
+				font-weight: 600;
+				white-space: nowrap;
+			}
+
+			.voice-btn:hover {
+				color: var(--accent);
+			}
+
+			.voice-btn .i {
+				width: 12px;
+				height: 12px;
+			}
+
+			.voice-pop {
+				position: absolute;
+				bottom: calc(100% + 14px);
+				left: 50%;
+				z-index: 16;
+				display: flex;
+				flex-direction: column;
+				gap: 2px;
+				min-width: 156px;
+				padding: 8px;
+				border: 1px solid var(--border);
+				border-radius: 16px;
+				background: var(--surface);
+				box-shadow: var(--shadow-lg);
+				transform: translateX(-50%);
+			}
+
+			.voice-heading {
+				padding: 2px 8px 6px;
+				color: var(--text-3);
+				font-size: 9.5px;
+				font-weight: 700;
+				letter-spacing: 0.12em;
+				text-transform: uppercase;
+			}
+
+			.voice-chip {
+				display: flex;
+				align-items: center;
+				gap: 8px;
+				padding: 5px 8px 5px 5px;
+				border: 0;
+				border-radius: var(--r-pill);
+				background: transparent;
+				color: var(--text-2);
+				font-size: 12.5px;
+				font-weight: 600;
+				text-align: left;
+			}
+
+			.voice-chip:hover {
+				background: var(--surface-2);
+				color: var(--text-1);
+			}
+
+			.voice-chip.active {
+				background: var(--accent);
+				color: var(--on-accent);
+			}
+
+			.chip-letter {
+				display: flex;
+				align-items: center;
+				justify-content: center;
+				width: 22px;
+				height: 22px;
+				flex-shrink: 0;
+				border-radius: 50%;
+				background: var(--accent-s);
+				color: var(--ink);
+				font-size: 11px;
+				font-weight: 700;
+			}
+
+			.voice-chip.active .chip-letter {
+				background: color-mix(in srgb, var(--on-accent) 22%, transparent);
+				color: var(--on-accent);
+			}
+
+			.voice-chip .i {
+				margin-left: auto;
+				width: 12px;
+				height: 12px;
+			}
+
+			.vsep {
+				width: 1px;
+				height: 22px;
+				flex-shrink: 0;
+				background: var(--border);
+			}
+
+			.rate {
+				padding: 5px 10px;
+				border: 1px solid var(--border);
+				border-radius: var(--r-pill);
+				background: transparent;
+				color: var(--text-2);
+				font-size: 11.5px;
+				font-weight: 700;
+			}
+
+			.rate:hover {
+				border-color: var(--accent);
+				background: var(--soft);
+				color: var(--ink);
+			}
+
+			.stop {
+				display: flex;
+				align-items: center;
+				justify-content: center;
+				width: 30px;
+				height: 30px;
+				padding: 0;
+				border: 0;
+				border-radius: 50%;
+				background: transparent;
+				color: var(--text-3);
+			}
+
+			.stop:hover {
+				background: var(--danger-soft);
+				color: var(--danger);
+			}
+
+			.float-stack {
+				position: absolute;
+				right: calc((100% - 720px) / 2);
+				bottom: 96px;
+				z-index: 12;
+				display: flex;
+				flex-direction: column;
+				align-items: flex-end;
+				gap: 10px;
+			}
+
+			.follow-btn {
+				display: inline-flex;
+				align-items: center;
+				gap: 7px;
+				padding: 9px 14px;
+				border: 1px solid var(--border);
+				border-radius: var(--r-pill);
+				background: var(--surface);
+				color: var(--text-1);
+				box-shadow: var(--shadow-lg);
+				font-size: 12.5px;
+				font-weight: 600;
+				white-space: nowrap;
+			}
+
+			.follow-btn:hover {
+				border-color: var(--accent);
+				background: var(--soft);
+				color: var(--ink);
+			}
+
+			/* ── Overlays ─────────────────────────────────────── */
+			.overlay {
+				position: absolute;
+				inset: 0;
+				z-index: 40;
+				display: flex;
+				align-items: center;
+				justify-content: center;
+				padding: 20px;
+				background: rgba(24, 18, 12, 0.45);
+				backdrop-filter: blur(2px);
+			}
+
+			.dialog {
+				width: 400px;
+				padding: 22px;
+				border: 1px solid var(--border);
+				border-radius: 14px;
+				background: var(--surface);
+				box-shadow: var(--shadow-lg);
+			}
+
+			.dialog-top {
+				display: flex;
+				align-items: flex-start;
+				gap: 14px;
+			}
+
+			.danger-icon {
+				display: flex;
+				align-items: center;
+				justify-content: center;
+				width: 38px;
+				height: 38px;
+				flex-shrink: 0;
+				border-radius: 10px;
+				background: rgba(220, 38, 38, 0.12);
+				color: var(--danger);
+			}
+
+			.dialog h2 {
+				margin: 0;
+				font-size: 18px;
+				font-weight: 700;
+				line-height: 1.3;
+			}
+
+			.dialog p {
+				margin: 6px 0 0;
+				color: var(--text-2);
+				font-size: 13.5px;
+				line-height: 1.55;
+			}
+
+			.dialog b {
+				color: var(--text-1);
+			}
+
+			.dialog-actions {
+				display: flex;
+				justify-content: flex-end;
+				gap: 10px;
+				margin-top: 22px;
+			}
+
+			.dialog-cancel {
+				padding: 8px 16px;
+				border: 1px solid var(--border);
+				border-radius: 9px;
+				background: var(--surface-2);
+				color: var(--text-2);
+				font-size: 13px;
+				font-weight: 600;
+			}
+
+			.dialog-danger {
+				padding: 8px 16px;
+				border: 0;
+				border-radius: 9px;
+				background: var(--danger);
+				color: #fff;
+				font-size: 13px;
+				font-weight: 600;
+			}
+
+			.scan-veil {
+				position: absolute;
+				inset: 0;
+				z-index: 3;
+				display: flex;
+				align-items: center;
+				justify-content: center;
+				padding: 60px;
+				background: color-mix(in srgb, var(--surface) 78%, transparent);
+				color: var(--text-3);
+				font-size: 14px;
+				line-height: 1.6;
+				text-align: center;
+			}
+
+			.scan-veil div {
+				max-width: 360px;
+			}
+
+			/* ── Reference sheets ─────────────────────────────── */
+			.sheet {
+				display: flex;
+				flex-direction: column;
+				height: 100%;
+				padding: 48px 56px;
+				overflow: hidden;
+			}
+
+			.sheet-head {
+				display: flex;
+				align-items: flex-end;
+				justify-content: space-between;
+				gap: 40px;
+				margin-bottom: 28px;
+				padding-bottom: 20px;
+				border-bottom: 1px solid var(--border);
+			}
+
+			.sheet-head h1 {
+				margin: 0;
+				font-family: var(--font-display);
+				font-weight: 400;
+				font-size: 40px;
+				line-height: 1;
+			}
+
+			.sheet-head p {
+				max-width: 420px;
+				margin: 0;
+				color: var(--text-3);
+				font-size: 12.5px;
+				line-height: 1.55;
+				text-align: right;
+			}
+
+			.theme-grid {
+				display: grid;
+				grid-template-columns: repeat(3, minmax(0, 1fr));
+				gap: 18px;
+			}
+
+			.theme-card {
+				display: flex;
+				flex-direction: column;
+				gap: 10px;
+				min-width: 0;
+			}
+
+			.theme-preview {
+				display: flex;
+				flex-direction: column;
+				gap: 10px;
+			}
+
+			.theme-card-head {
+				display: flex;
+				align-items: baseline;
+				justify-content: space-between;
+				gap: 10px;
+			}
+
+			.theme-name {
+				font-size: 13px;
+				font-weight: 700;
+			}
+
+			.theme-desc {
+				color: var(--text-3);
+				font-size: 10.5px;
+				letter-spacing: 0.06em;
+				text-transform: uppercase;
+			}
+
+			.mini-app {
+				display: flex;
+				flex-direction: column;
+				height: 330px;
+				overflow: hidden;
+				border: 1px solid var(--border);
+				border-radius: 12px;
+				background: var(--bg);
+				color: var(--text-1);
+				box-shadow: var(--shadow-sm);
+			}
+
+			.mini-top {
+				display: flex;
+				align-items: center;
+				justify-content: space-between;
+				height: 34px;
+				flex: 0 0 34px;
+				padding: 0 10px;
+				border-bottom: 1px solid var(--border);
+			}
+
+			.mini-top .logo {
+				height: 17px;
+			}
+
+			.mini-pill {
+				padding: 3px 8px;
+				border: 1px solid var(--border);
+				border-radius: var(--r-pill);
+				color: var(--text-2);
+				font-size: 8px;
+				font-weight: 600;
+			}
+
+			.mini-body {
+				position: relative;
+				flex: 1;
+				display: flex;
+				justify-content: center;
+				padding: 12px 22px;
+				overflow: hidden;
+			}
+
+			.mini-paper {
+				width: 78%;
+				min-height: 400px;
+				padding: 14px 16px;
+				background: #fdfaf3;
+				color: #2c2620;
+				box-shadow: 0 6px 18px rgba(32, 26, 18, 0.16);
+				font-family: Georgia, serif;
+			}
+
+			.mini-kicker {
+				margin-bottom: 6px;
+				color: #a8612e;
+				font-family: var(--font-body);
+				font-size: 4.5px;
+				font-weight: 700;
+				letter-spacing: 0.16em;
+				text-transform: uppercase;
+			}
+
+			.mini-title {
+				margin-bottom: 9px;
+				font-size: 13px;
+				line-height: 1.15;
+			}
+
+			.mini-line {
+				height: 3px;
+				margin-bottom: 5px;
+				border-radius: 2px;
+				background: rgba(44, 38, 32, 0.23);
+			}
+
+			.mini-line.w90 {
+				width: 90%;
+			}
+
+			.mini-line.w75 {
+				width: 75%;
+			}
+
+			.mini-line.w60 {
+				width: 60%;
+			}
+
+			.mini-line.hl {
+				background: rgba(245, 200, 76, 0.7);
+			}
+
+			.mini-line.spoken {
+				background: rgba(198, 113, 57, 0.55);
+			}
+
+			.mini-player {
+				display: flex;
+				align-items: center;
+				gap: 5px;
+				height: 28px;
+				margin: 0 10px 8px;
+				padding: 4px 6px;
+				border: 1px solid var(--border);
+				border-radius: 999px;
+				background: var(--surface);
+				box-shadow: var(--shadow-sm);
+			}
+
+			.mini-play {
+				display: flex;
+				align-items: center;
+				justify-content: center;
+				width: 17px;
+				height: 17px;
+				flex-shrink: 0;
+				border-radius: 50%;
+				background: var(--accent);
+				color: var(--on-accent);
+			}
+
+			.mini-play .i {
+				width: 7px;
+				height: 7px;
+			}
+
+			.mini-meter {
+				flex: 1;
+				min-width: 0;
+			}
+
+			.mini-track {
+				height: 2px;
+				overflow: hidden;
+				border-radius: 99px;
+				background: var(--border);
+			}
+
+			.mini-track span {
+				display: block;
+				height: 100%;
+				background: var(--accent);
+			}
+
+			.mini-status {
+				margin-top: 3px;
+				color: var(--text-3);
+				font-size: 4.5px;
+				white-space: nowrap;
+			}
+
+			.mini-rate {
+				color: var(--text-3);
+				font-size: 4.5px;
+				font-weight: 700;
+			}
+
+			.swatch-row {
+				display: flex;
+				gap: 6px;
+			}
+
+			.swatch-token {
+				display: flex;
+				flex-direction: column;
+				gap: 3px;
+				flex: 1;
+				min-width: 0;
+				color: var(--text-3);
+				font-size: 8px;
+				letter-spacing: 0.02em;
+			}
+
+			.swatch-token i {
+				display: block;
+				height: 22px;
+				border: 1px solid var(--border);
+				border-radius: 5px;
+			}
+
+			.type-row {
+				display: grid;
+				grid-template-columns: repeat(3, minmax(0, 1fr));
+				gap: 18px;
+				margin-top: 24px;
+			}
+
+			.type-card {
+				padding: 16px 18px;
+				border: 1px solid var(--border);
+				border-radius: 12px;
+				background: var(--surface);
+			}
+
+			.type-card .sample {
+				display: flex;
+				align-items: baseline;
+				gap: 12px;
+				margin-bottom: 8px;
+			}
+
+			.type-card .sample b {
+				font-size: 44px;
+				font-weight: 400;
+				line-height: 1;
+			}
+
+			.type-card .sample span {
+				color: var(--text-2);
+				font-size: 12.5px;
+				line-height: 1.45;
+			}
+
+			.type-card .meta {
+				color: var(--text-3);
+				font-size: 9.5px;
+				font-weight: 700;
+				letter-spacing: 0.08em;
+				text-transform: uppercase;
+			}
+
+			.component-grid {
+				display: grid;
+				grid-template-columns: repeat(3, minmax(0, 1fr));
+				grid-template-rows: repeat(2, minmax(0, 1fr));
+				gap: 16px;
+				flex: 1;
+				min-height: 0;
+			}
+
+			.spec-card {
+				display: flex;
+				flex-direction: column;
+				min-height: 0;
+				overflow: hidden;
+				padding: 18px;
+				border: 1px solid var(--border);
+				border-radius: 12px;
+				background: var(--surface);
+			}
+
+			.spec-card h3 {
+				margin: 0 0 12px;
+				color: var(--text-1);
+				font-size: 12px;
+				font-weight: 700;
+				letter-spacing: 0.06em;
+				text-transform: uppercase;
+			}
+
+			.spec-card h3 span {
+				margin-left: 6px;
+				color: var(--text-3);
+				font-size: 9.5px;
+				font-weight: 500;
+				letter-spacing: 0.04em;
+				text-transform: none;
+			}
+
+			.spec-row {
+				display: flex;
+				align-items: center;
+				flex-wrap: wrap;
+				gap: 8px;
+				margin-bottom: 10px;
+			}
+
+			.spec-label {
+				width: 100%;
+				color: var(--text-3);
+				font-size: 9.5px;
+				font-weight: 600;
+				letter-spacing: 0.06em;
+				text-transform: uppercase;
+			}
+
+			.spec-note {
+				margin: auto 0 0;
+				padding-top: 8px;
+				color: var(--text-3);
+				font-size: 10.5px;
+				line-height: 1.45;
+			}
+
+			.radius-demo {
+				display: flex;
+				gap: 8px;
+				align-items: flex-end;
+				margin-top: 4px;
+			}
+
+			.radius-chip {
+				display: flex;
+				align-items: flex-end;
+				justify-content: center;
+				padding-bottom: 5px;
+				border: 1px solid var(--border);
+				background: var(--surface-2);
+				color: var(--text-3);
+				font-size: 8px;
+			}
+
+			.icon-row {
+				display: flex;
+				flex-wrap: wrap;
+				gap: 9px;
+				margin-top: 2px;
+			}
+
+			.icon-tile {
+				display: flex;
+				align-items: center;
+				justify-content: center;
+				width: 30px;
+				height: 30px;
+				border: 1px solid var(--border);
+				border-radius: 8px;
+				background: var(--surface-2);
+				color: var(--text-2);
+			}
+
+			/* ── Board notes ──────────────────────────────────── */
+			.board-notes {
+				padding-top: 48px;
+				border-top: 1px solid var(--border);
+				scroll-margin-top: 88px;
+			}
+
+			.board-notes-head {
+				display: flex;
+				align-items: flex-end;
+				justify-content: space-between;
+				gap: 40px;
+				margin-bottom: 24px;
+			}
+
+			.board-notes-head h2 {
+				margin: 0;
+				font-family: var(--font-display);
+				font-weight: 400;
+				font-size: 36px;
+			}
+
+			.board-notes-head p {
+				max-width: 460px;
+				margin: 0;
+				color: var(--text-3);
+				font-size: 12.5px;
+				line-height: 1.55;
+				text-align: right;
+			}
+
+			.notes-grid {
+				display: grid;
+				grid-template-columns: repeat(3, minmax(0, 1fr));
+				gap: 14px;
+			}
+
+			.note-card {
+				padding: 18px 20px;
+				border: 1px solid var(--border);
+				border-radius: 14px;
+				background: var(--surface);
+			}
+
+			.note-card h3 {
+				margin: 0 0 10px;
+				font-size: 13.5px;
+				font-weight: 700;
+			}
+
+			.note-card ul {
+				margin: 0;
+				padding-left: 17px;
+				color: var(--text-2);
+				font-size: 12.5px;
+				line-height: 1.6;
+			}
+
+			.note-card li + li {
+				margin-top: 6px;
+			}
+
+			.note-card code {
+				padding: 1px 4px;
+				border-radius: 4px;
+				background: var(--surface-2);
+				color: var(--ink);
+				font-size: 11px;
+			}
+
+			footer {
+				max-width: 1400px;
+				margin: 0 auto;
+				padding: 34px 28px 56px;
+				border-top: 1px solid var(--border);
+				display: flex;
+				justify-content: space-between;
+				gap: 20px;
+				color: var(--text-3);
+				font-size: 11.5px;
+				line-height: 1.5;
+			}
+
+			footer b {
+				color: var(--text-2);
+				font-weight: 600;
+			}
+
+			/* ── Flow mode ────────────────────────────────────── */
+			.flow-overlay {
+				position: fixed;
+				inset: 0;
+				z-index: 600;
+				display: flex;
+				flex-direction: column;
+				background: color-mix(in srgb, var(--bg) 94%, transparent);
+				backdrop-filter: blur(12px);
+			}
+
+			.flow-top {
+				display: flex;
+				align-items: center;
+				gap: 14px;
+				height: 56px;
+				flex: 0 0 56px;
+				padding: 0 20px;
+				border-bottom: 1px solid var(--border);
+				background: var(--bg);
+			}
+
+			.flow-top .logo {
+				height: 30px;
+			}
+
+			.flow-step {
+				color: var(--text-3);
+				font-size: 10px;
+				font-weight: 700;
+				letter-spacing: 0.1em;
+				text-transform: uppercase;
+				white-space: nowrap;
+			}
+
+			.flow-title {
+				display: flex;
+				flex-direction: column;
+				min-width: 0;
+				line-height: 1.2;
+			}
+
+			.flow-title b {
+				overflow: hidden;
+				color: var(--text-1);
+				font-size: 13px;
+				font-weight: 600;
+				text-overflow: ellipsis;
+				white-space: nowrap;
+			}
+
+			.flow-title span {
+				color: var(--text-3);
+				font-size: 11px;
+			}
+
+			.flow-spacer {
+				flex: 1;
+			}
+
+			.flow-actions {
+				display: flex;
+				align-items: center;
+				gap: 6px;
+				flex-shrink: 0;
+			}
+
+			.flow-btn {
+				display: inline-flex;
+				align-items: center;
+				gap: 6px;
+				padding: 6px 11px;
+				border: 1px solid var(--border);
+				border-radius: var(--r-pill);
+				background: transparent;
+				color: var(--text-2);
+				font-family: var(--font-body);
+				font-size: 11.5px;
+				font-weight: 600;
+				white-space: nowrap;
+				cursor: pointer;
+				transition:
+					background 0.14s,
+					border-color 0.14s,
+					color 0.14s;
+			}
+
+			.flow-btn:hover {
+				border-color: var(--accent);
+				background: var(--soft);
+				color: var(--ink);
+			}
+
+			.flow-btn.primary {
+				border-color: var(--accent);
+				background: var(--accent);
+				color: var(--on-accent);
+			}
+
+			.flow-btn.primary:hover {
+				border-color: var(--accent-h);
+				background: var(--accent-h);
+				color: var(--on-accent);
+			}
+
+			.flow-btn:disabled {
+				opacity: 0.4;
+				cursor: default;
+			}
+
+			.flow-btn .i {
+				width: 13px;
+				height: 13px;
+			}
+
+			.flow-stage-wrap {
+				display: flex;
+				align-items: center;
+				justify-content: center;
+				flex: 1;
+				min-height: 0;
+				padding: 16px 20px;
+			}
+
+			.flow-stage {
+				position: relative;
+				width: 100%;
+				max-width: 1280px;
+				height: 100%;
+			}
+
+			.flow-canvas {
+				position: absolute;
+				top: 50%;
+				left: 50%;
+				width: 1440px;
+				height: 900px;
+				overflow: hidden;
+				border-radius: 16px;
+				background: var(--bg);
+				box-shadow:
+					0 30px 70px rgba(32, 26, 18, 0.22),
+					0 2px 8px rgba(32, 26, 18, 0.08);
+				transform-origin: center center;
+			}
+
+			.flow-canvas > .screen {
+				position: absolute;
+				top: 0;
+				left: 0;
+				z-index: 0;
+				transform: none;
+			}
+
+			.flow-hotspots {
+				position: absolute;
+				inset: 0;
+				z-index: 10;
+				pointer-events: none;
+			}
+
+			.flow-hotspot {
+				position: absolute;
+				padding: 0;
+				border: 1px dashed rgba(var(--accent-rgb), 0);
+				border-radius: 8px;
+				background: transparent;
+				cursor: pointer;
+				pointer-events: auto;
+				transition:
+					border-color 0.14s,
+					background 0.14s,
+					box-shadow 0.14s;
+			}
+
+			.flow-overlay.show-hotspots .flow-hotspot {
+				border-color: rgba(var(--accent-rgb), 0.42);
+				background: rgba(var(--accent-rgb), 0.055);
+			}
+
+			.flow-hotspot:hover {
+				border-color: var(--accent);
+				background: rgba(var(--accent-rgb), 0.14);
+				box-shadow: 0 0 0 4px var(--accent-s);
+			}
+
+			.flow-hotspot::after {
+				content: attr(data-label);
+				position: absolute;
+				bottom: calc(100% + 7px);
+				left: 50%;
+				z-index: 3;
+				padding: 4px 8px;
+				border: 1px solid var(--border);
+				border-radius: 6px;
+				background: var(--surface);
+				color: var(--text-1);
+				box-shadow: var(--shadow);
+				font-family: var(--font-body);
+				font-size: 10px;
+				font-weight: 600;
+				white-space: nowrap;
+				opacity: 0;
+				pointer-events: none;
+				transform: translateX(-50%);
+				transition: opacity 0.12s;
+			}
+
+			.flow-hotspot:hover::after {
+				opacity: 1;
+			}
+
+			.flow-bottom {
+				display: flex;
+				align-items: center;
+				justify-content: space-between;
+				gap: 20px;
+				flex: 0 0 auto;
+				padding: 10px 20px;
+				border-top: 1px solid var(--border);
+				background: var(--bg);
+				color: var(--text-3);
+				font-size: 11.5px;
+			}
+
+			.flow-hint b {
+				color: var(--text-2);
+				font-weight: 600;
+			}
+
+			.flow-legend {
+				display: inline-flex;
+				align-items: center;
+				gap: 6px;
+			}
+
+			.flow-legend span {
+				display: inline-block;
+				width: 18px;
+				height: 10px;
+				border: 1px dashed rgba(var(--accent-rgb), 0.6);
+				border-radius: 3px;
+				background: rgba(var(--accent-rgb), 0.08);
+			}
+
+			/* ── Small board screens ──────────────────────────── */
+			@media (max-width: 1080px) {
+				.intro {
+					grid-template-columns: 1fr;
+					gap: 28px;
+				}
+
+				.intro-side {
+					border-left: 0;
+					padding-left: 0;
+					border-top: 1px solid var(--border);
+					padding-top: 18px;
+				}
+
+				.toc {
+					grid-template-columns: repeat(3, minmax(0, 1fr));
+				}
+
+				.board-jump {
+					display: none;
+				}
+
+				.notes-grid {
+					grid-template-columns: 1fr 1fr;
+				}
+			}
+
+			@media (max-width: 760px) {
+				.board-top-inner {
+					padding: 10px 16px;
+					flex-wrap: wrap;
+				}
+
+				main {
+					padding: 0 16px 28px;
+				}
+
+				.intro {
+					padding: 40px 0 28px;
+				}
+
+				.toc {
+					grid-template-columns: 1fr 1fr;
+				}
+
+				.screen-meta {
+					flex-wrap: wrap;
+				}
+
+				.screen-tags {
+					margin-left: 0;
+					justify-content: flex-start;
+					width: 100%;
+				}
+
+				.screen-note {
+					grid-template-columns: 1fr;
+					gap: 4px;
+				}
+
+				.notes-grid {
+					grid-template-columns: 1fr;
+				}
+
+				footer {
+					flex-direction: column;
+				}
+			}
+		</style>
+	</head>
+	<body>
+		<!-- ── Icon sprite ─────────────────────────────────────── -->
+		<svg width="0" height="0" style="position: absolute" aria-hidden="true">
+			<defs>
+				<symbol id="readr-logo" viewBox="0 0 732 256">
+					<path
+						fill="var(--accent)"
+						fill-rule="evenodd"
+						d="M16.00 72.80L98.88 95.01L181.76 72.80L181.76 183.80L98.88 206.01L16.00 183.80ZM90.74 120.16A8.14 8.14 0 0 1 107.02 120.16L107.02 180.84A8.14 8.14 0 0 1 90.74 180.84ZM61.14 133.48A8.14 8.14 0 0 1 77.42 133.48L77.42 167.52A8.14 8.14 0 0 1 61.14 167.52ZM120.34 133.48A8.14 8.14 0 0 1 136.62 133.48L136.62 167.52A8.14 8.14 0 0 1 120.34 167.52ZM31.54 146.80A8.14 8.14 0 0 1 47.82 146.80L47.82 154.20A8.14 8.14 0 0 1 31.54 154.20ZM149.94 146.80A8.14 8.14 0 0 1 166.22 146.80L166.22 154.20A8.14 8.14 0 0 1 149.94 154.20Z"
+					/>
+					<path
+						fill="var(--text-1)"
+						fill-rule="evenodd"
+						d="M211.76 98.00L231.76 98.00L231.76 107.01A48.00 48.00 0 0 1 259.76 98.00L265.76 98.00L265.76 118.00L259.76 118.00A28.00 28.00 0 0 0 231.76 146.00L231.76 206.00L211.76 206.00ZM385.18 160.00A55.00 55.00 0 1 0 374.10 185.86L358.34 173.55A35.00 35.00 0 0 1 296.69 160.00ZM296.69 144.00A35.00 35.00 0 0 1 364.83 144.00ZM487.76 98.00L507.76 98.00L507.76 206.00L487.76 206.00L487.76 194.43A55.00 55.00 0 1 1 487.76 109.57ZM417.76 152.00A35.00 35.00 0 1 1 487.76 152.00A35.00 35.00 0 1 1 417.76 152.00ZM615.76 50.00L635.76 50.00L635.76 206.00L615.76 206.00L615.76 194.43A55.00 55.00 0 1 1 615.76 109.57ZM545.76 152.00A35.00 35.00 0 1 1 615.76 152.00A35.00 35.00 0 1 1 545.76 152.00ZM661.76 98.00L681.76 98.00L681.76 107.01A48.00 48.00 0 0 1 709.76 98.00L715.76 98.00L715.76 118.00L709.76 118.00A28.00 28.00 0 0 0 681.76 146.00L681.76 206.00L661.76 206.00Z"
+					/>
+				</symbol>
+				<symbol id="i-play" viewBox="0 0 24 24">
+					<path fill="currentColor" d="M8 5.5v13l11-6.5-11-6.5Z" />
+				</symbol>
+				<symbol id="i-pause" viewBox="0 0 24 24">
+					<rect x="5" y="5" width="4.5" height="14" rx="1.6" fill="currentColor" />
+					<rect x="14.5" y="5" width="4.5" height="14" rx="1.6" fill="currentColor" />
+				</symbol>
+				<symbol id="i-x" viewBox="0 0 24 24">
+					<path
+						fill="none"
+						stroke="currentColor"
+						stroke-width="2.4"
+						stroke-linecap="round"
+						d="M18 6 6 18M6 6l12 12"
+					/>
+				</symbol>
+				<symbol id="i-chevron-left" viewBox="0 0 24 24">
+					<path
+						fill="none"
+						stroke="currentColor"
+						stroke-width="2.2"
+						stroke-linecap="round"
+						stroke-linejoin="round"
+						d="M15 18l-6-6 6-6"
+					/>
+				</symbol>
+				<symbol id="i-chevron-right" viewBox="0 0 24 24">
+					<path
+						fill="none"
+						stroke="currentColor"
+						stroke-width="2.2"
+						stroke-linecap="round"
+						stroke-linejoin="round"
+						d="m9 6 6 6-6 6"
+					/>
+				</symbol>
+				<symbol id="i-chevron-down" viewBox="0 0 24 24">
+					<path
+						fill="none"
+						stroke="currentColor"
+						stroke-width="2.5"
+						stroke-linecap="round"
+						stroke-linejoin="round"
+						d="m7 10 5 5 5-5"
+					/>
+				</symbol>
+				<symbol id="i-arrow-left" viewBox="0 0 24 24">
+					<path
+						fill="none"
+						stroke="currentColor"
+						stroke-width="2.2"
+						stroke-linecap="round"
+						stroke-linejoin="round"
+						d="M19 12H5M11 18l-6-6 6-6"
+					/>
+				</symbol>
+				<symbol id="i-plus" viewBox="0 0 24 24">
+					<path
+						fill="none"
+						stroke="currentColor"
+						stroke-width="2.2"
+						stroke-linecap="round"
+						d="M12 5v14M5 12h14"
+					/>
+				</symbol>
+				<symbol id="i-folder" viewBox="0 0 24 24">
+					<path
+						fill="none"
+						stroke="currentColor"
+						stroke-width="2.1"
+						stroke-linecap="round"
+						stroke-linejoin="round"
+						d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z"
+					/>
+				</symbol>
+				<symbol id="i-doc" viewBox="0 0 24 24">
+					<path
+						fill="none"
+						stroke="currentColor"
+						stroke-width="2"
+						stroke-linecap="round"
+						stroke-linejoin="round"
+						d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"
+					/>
+					<path
+						fill="none"
+						stroke="currentColor"
+						stroke-width="1.5"
+						stroke-linecap="round"
+						stroke-linejoin="round"
+						d="M14 2v6h6M16 13H8M16 17H8M10 9H8"
+					/>
+				</symbol>
+				<symbol id="i-theme" viewBox="0 0 24 24">
+					<path
+						fill="none"
+						stroke="currentColor"
+						stroke-width="2"
+						stroke-linecap="round"
+						stroke-linejoin="round"
+						d="M12 3a9 9 0 1 0 9 9c-4.5 0-9-4.5-9-9Z"
+					/>
+					<path
+						fill="none"
+						stroke="currentColor"
+						stroke-width="2"
+						stroke-linecap="round"
+						d="M12 3v18"
+						opacity="0.35"
+					/>
+				</symbol>
+				<symbol id="i-highlighter" viewBox="0 0 24 24">
+					<path
+						fill="none"
+						stroke="currentColor"
+						stroke-width="2"
+						stroke-linecap="round"
+						stroke-linejoin="round"
+						d="m9 11 4 4L20 8l-4-4-7 7Z"
+					/>
+					<path
+						fill="none"
+						stroke="currentColor"
+						stroke-width="2"
+						stroke-linecap="round"
+						d="M4 20h9"
+					/>
+				</symbol>
+				<symbol id="i-note" viewBox="0 0 24 24">
+					<path
+						fill="none"
+						stroke="currentColor"
+						stroke-width="2"
+						stroke-linecap="round"
+						stroke-linejoin="round"
+						d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9l-6-6Z"
+					/>
+					<path
+						fill="none"
+						stroke="currentColor"
+						stroke-width="1.7"
+						stroke-linecap="round"
+						d="M14 3v6h6M8 13h8M8 17h5"
+					/>
+				</symbol>
+				<symbol id="i-comment" viewBox="0 0 24 24">
+					<path
+						fill="currentColor"
+						d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2Z"
+					/>
+				</symbol>
+				<symbol id="i-strike" viewBox="0 0 24 24">
+					<path
+						fill="none"
+						stroke="currentColor"
+						stroke-width="1.9"
+						stroke-linecap="round"
+						d="M17 7c-.8-1.5-2.5-2.5-5-2.5-3 0-5 1.5-5 3.5 0 2 1.7 3 5.5 3.8M7 17c.8 1.5 2.5 2.5 5 2.5 3 0 5-1.5 5-3.5 0-1.4-.8-2.3-2.4-3"
+					/>
+					<path
+						fill="none"
+						stroke="currentColor"
+						stroke-width="2"
+						stroke-linecap="round"
+						d="M4 12h16"
+					/>
+				</symbol>
+				<symbol id="i-trash" viewBox="0 0 24 24">
+					<path
+						fill="none"
+						stroke="currentColor"
+						stroke-width="1.9"
+						stroke-linecap="round"
+						stroke-linejoin="round"
+						d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6M10 11v5M14 11v5"
+					/>
+				</symbol>
+				<symbol id="i-edit" viewBox="0 0 24 24">
+					<path
+						fill="none"
+						stroke="currentColor"
+						stroke-width="1.9"
+						stroke-linecap="round"
+						stroke-linejoin="round"
+						d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"
+					/>
+				</symbol>
+				<symbol id="i-check" viewBox="0 0 24 24">
+					<path
+						fill="none"
+						stroke="currentColor"
+						stroke-width="2.6"
+						stroke-linecap="round"
+						stroke-linejoin="round"
+						d="m5 12 4.5 4.5L19 7"
+					/>
+				</symbol>
+				<symbol id="i-list" viewBox="0 0 24 24">
+					<path
+						fill="none"
+						stroke="currentColor"
+						stroke-width="2.2"
+						stroke-linecap="round"
+						d="M4 7h16M4 12h16M4 17h16"
+					/>
+				</symbol>
+				<symbol id="i-upload" viewBox="0 0 24 24">
+					<path
+						fill="none"
+						stroke="currentColor"
+						stroke-width="2"
+						stroke-linecap="round"
+						stroke-linejoin="round"
+						d="M12 16V8m0 0-3 3m3-3 3 3"
+					/>
+					<rect
+						x="3"
+						y="3"
+						width="18"
+						height="18"
+						rx="4"
+						fill="none"
+						stroke="currentColor"
+						stroke-width="1.5"
+						stroke-dasharray="3 2"
+					/>
+				</symbol>
+				<symbol id="i-back-audio" viewBox="0 0 24 24">
+					<path
+						fill="none"
+						stroke="currentColor"
+						stroke-width="2"
+						stroke-linecap="round"
+						stroke-linejoin="round"
+						d="M9 10 5 6l4-4M5 6h9a5 5 0 0 1 0 10h-3M5 21h14"
+					/>
+				</symbol>
+			</defs>
+		</svg>
+
+		<header class="board-top">
+			<div class="board-top-inner">
+				<div class="board-brand">
+					<svg class="logo" aria-label="readr"><use href="#readr-logo" /></svg>
+					<div class="board-label">
+						<b>Design board</b>
+						<span>Every screen &amp; state</span>
+					</div>
+				</div>
+				<div class="board-spacer"></div>
+				<div class="board-jump"><b>13</b> frames · <b>1</b> click-through flow</div>
+				<button type="button" class="prototype-link" id="flowStart">
+					<svg class="i"><use href="#i-play" /></svg>
+					Play flow
+				</button>
+				<div class="theme-switch" role="group" aria-label="Preview theme">
+					<button type="button" data-set-theme="light" class="active">
+						<span class="dot" style="background: #f5ead8"></span>Light
+					</button>
+					<button type="button" data-set-theme="sepia">
+						<span class="dot" style="background: #efe0c4"></span>Sepia
+					</button>
+					<button type="button" data-set-theme="dark">
+						<span class="dot" style="background: #201e1d"></span>Dark
+					</button>
+				</div>
+			</div>
+		</header>
+
+		<main>
+			<section class="intro">
+				<div>
+					<p class="kicker">readr · macOS PDF reader</p>
+					<h1>Every page,<br />one board.</h1>
+					<p>
+						A to-scale walk through the current app: the library, the reading canvas,
+						selection annotations, the legacy line-notes flow, the player, and all three
+						palettes. Switch the theme above to preview the same surfaces in light, sepia
+						and dark. The frames mirror the build at <code>f26d885</code>. The board is static;
+						<b>Play flow</b> steps through the same screens with clickable hotspots.
+					</p>
+				</div>
+				<div class="intro-side">
+					<p class="kicker">At a glance</p>
+					<ul class="spec-list">
+						<li><b>Frames</b> 13 screens and states</li>
+						<li><b>Canvas</b> 1440 × 900, scaled to fit</li>
+						<li><b>Type</b> Caprasimo / Figtree / Georgia</li>
+						<li><b>Accent</b> warm terracotta, paper-first</li>
+						<li><b>Flow</b> click-through, no backend</li>
+						<li><b>Source</b> readr-desktop renderer</li>
+					</ul>
+				</div>
+			</section>
+
+			<nav class="toc" aria-label="Screens">
+				<a href="#home-empty"><span class="num">01</span>Home — empty</a>
+				<a href="#home-library"><span class="num">02</span>Home — library</a>
+				<a href="#home-delete"><span class="num">03</span>Home — delete</a>
+				<a href="#reader-idle"><span class="num">04</span>Reader — idle</a>
+				<a href="#reader-selection"><span class="num">05</span>Reader — selection</a>
+				<a href="#reader-note"><span class="num">06</span>Reader — note</a>
+				<a href="#reader-annotations"><span class="num">07</span>Reader — annotations</a>
+				<a href="#reader-line-notes"><span class="num">08</span>Reader — line notes</a>
+				<a href="#reader-listening"><span class="num">09</span>Reader — listening</a>
+				<a href="#reader-voice"><span class="num">10</span>Reader — voice</a>
+				<a href="#reader-scan"><span class="num">11</span>Reader — scanned</a>
+				<a href="#palette"><span class="num">12</span>Palette &amp; type</a>
+				<a href="#components"><span class="num">13</span>Components</a>
+				<button type="button" class="toc-live" id="flowStartToc"><span class="num">▶</span>Play flow</button>
+			</nav>
+
+			<!-- 01 · Home — empty -->
+			<article class="screen-block" id="home-empty">
+				<div class="screen-meta">
+					<span class="screen-num">01</span>
+					<div>
+						<h2>Home — empty</h2>
+						<p>The first launch: one upload target and nothing else competing for attention.</p>
+					</div>
+					<div class="screen-tags"><span class="tag">Default</span><span class="tag">Empty state</span></div>
+				</div>
+				<div class="screen-stage">
+					<div class="screen">
+						<div class="home-screen">
+							<header class="app-header">
+								<div class="left">
+									<svg class="logo" aria-label="readr"><use href="#readr-logo" /></svg>
+								</div>
+								<div class="right">
+									<button type="button" class="btn icon-only" title="Theme">
+										<svg class="i sm"><use href="#i-theme" /></svg>
+									</button>
+									<button type="button" class="btn">
+										<svg class="i sm"><use href="#i-folder" /></svg>
+										Open PDF…
+									</button>
+								</div>
+							</header>
+							<div class="home">
+								<div class="home-inner">
+									<h1>Open a PDF</h1>
+									<p class="home-sub">Drag &amp; drop or click below</p>
+									<div class="dropzone">
+										<div class="drop-icon"><svg class="i"><use href="#i-upload" /></svg></div>
+										<div class="drop-title">Drop a PDF here</div>
+										<div class="drop-sub">or click to browse · PDF only · max 20 MB</div>
+									</div>
+								</div>
+							</div>
+						</div>
+					</div>
+				</div>
+				<div class="screen-note">
+					<div><b>Why it works:</b> the drop target is generous, warm and unmistakable. There is exactly one next step.</div>
+					<div><b>Worth a look:</b> the empty state never says that readr reads aloud, syncs words, or keeps annotations.</div>
+				</div>
+			</article>
+
+			<!-- 02 · Home — library -->
+			<article class="screen-block" id="home-library">
+				<div class="screen-meta">
+					<span class="screen-num">02</span>
+					<div>
+						<h2>Home — library</h2>
+						<p>Once documents exist, the page keeps the uploader and grows a quiet library below it.</p>
+					</div>
+					<div class="screen-tags"><span class="tag">Default</span><span class="tag">Library</span></div>
+				</div>
+				<div class="screen-stage">
+					<div class="screen">
+						<div class="home-screen">
+							<header class="app-header">
+								<div class="left">
+									<svg class="logo" aria-label="readr"><use href="#readr-logo" /></svg>
+								</div>
+								<div class="right">
+									<button type="button" class="btn icon-only" title="Theme">
+										<svg class="i sm"><use href="#i-theme" /></svg>
+									</button>
+									<button type="button" class="btn">
+										<svg class="i sm"><use href="#i-folder" /></svg>
+										Open PDF…
+									</button>
+								</div>
+							</header>
+							<div class="home">
+								<div class="home-inner">
+									<h1>Open a PDF</h1>
+									<p class="home-sub">Drag &amp; drop or click below</p>
+									<div class="dropzone">
+										<div class="drop-icon"><svg class="i"><use href="#i-upload" /></svg></div>
+										<div class="drop-title">Drop a PDF here</div>
+										<div class="drop-sub">or click to browse · PDF only · max 20 MB</div>
+									</div>
+
+									<div class="library">
+										<div class="lib-head"><span>Your Library</span><span class="rule"></span></div>
+										<ul class="lib-list">
+											<li class="lib-item">
+												<div class="doc-icon"><svg class="i"><use href="#i-doc" /></svg></div>
+												<div class="lib-meta">
+													<div class="lib-name">The Quiet Architecture of Attention.pdf</div>
+													<div class="lib-sub">Last read: page 42</div>
+												</div>
+												<div class="lib-actions">
+													<button type="button" class="icon-danger" title="Delete">
+														<svg class="i sm"><use href="#i-trash" /></svg>
+													</button>
+													<button type="button" class="btn-primary sm">Resume</button>
+												</div>
+											</li>
+											<li class="lib-item">
+												<div class="doc-icon"><svg class="i"><use href="#i-doc" /></svg></div>
+												<div class="lib-meta">
+													<div class="lib-name">Designing for Focus — Field Notes.pdf</div>
+													<div class="lib-sub">Last read: page 12</div>
+												</div>
+												<div class="lib-actions">
+													<button type="button" class="icon-danger" title="Delete">
+														<svg class="i sm"><use href="#i-trash" /></svg>
+													</button>
+													<button type="button" class="btn-primary sm">Resume</button>
+												</div>
+											</li>
+											<li class="lib-item">
+												<div class="doc-icon"><svg class="i"><use href="#i-doc" /></svg></div>
+												<div class="lib-meta">
+													<div class="lib-name">The Extended Mind.pdf</div>
+												</div>
+												<div class="lib-actions">
+													<button type="button" class="icon-danger" title="Delete">
+														<svg class="i sm"><use href="#i-trash" /></svg>
+													</button>
+												</div>
+											</li>
+										</ul>
+									</div>
+								</div>
+							</div>
+						</div>
+					</div>
+				</div>
+				<div class="screen-note">
+					<div><b>Why it works:</b> the library inherits the extension's row shape, so a document feels like a place you return to.</div>
+					<div><b>Worth a look:</b> every row is visually identical. A cover, author or progress cue would make scanning and “Resume” faster.</div>
+				</div>
+			</article>
+
+			<!-- 03 · Home — delete -->
+			<article class="screen-block" id="home-delete">
+				<div class="screen-meta">
+					<span class="screen-num">03</span>
+					<div>
+						<h2>Home — delete confirmation</h2>
+						<p>The app's only modal: a destructive action slowed down just enough to be read.</p>
+					</div>
+					<div class="screen-tags"><span class="tag">Overlay</span><span class="tag">Destructive</span></div>
+				</div>
+				<div class="screen-stage">
+					<div class="screen">
+						<div class="home-screen">
+							<header class="app-header">
+								<div class="left">
+									<svg class="logo" aria-label="readr"><use href="#readr-logo" /></svg>
+								</div>
+								<div class="right">
+									<button type="button" class="btn icon-only" title="Theme">
+										<svg class="i sm"><use href="#i-theme" /></svg>
+									</button>
+									<button type="button" class="btn">
+										<svg class="i sm"><use href="#i-folder" /></svg>
+										Open PDF…
+									</button>
+								</div>
+							</header>
+							<div class="home">
+								<div class="home-inner">
+									<h1>Open a PDF</h1>
+									<p class="home-sub">Drag &amp; drop or click below</p>
+									<div class="dropzone">
+										<div class="drop-icon"><svg class="i"><use href="#i-upload" /></svg></div>
+										<div class="drop-title">Drop a PDF here</div>
+										<div class="drop-sub">or click to browse · PDF only · max 20 MB</div>
+									</div>
+									<div class="library">
+										<div class="lib-head"><span>Your Library</span><span class="rule"></span></div>
+										<ul class="lib-list">
+											<li class="lib-item">
+												<div class="doc-icon"><svg class="i"><use href="#i-doc" /></svg></div>
+												<div class="lib-meta">
+													<div class="lib-name">The Quiet Architecture of Attention.pdf</div>
+													<div class="lib-sub">Last read: page 42</div>
+												</div>
+												<div class="lib-actions">
+													<button type="button" class="icon-danger" title="Delete">
+														<svg class="i sm"><use href="#i-trash" /></svg>
+													</button>
+													<button type="button" class="btn-primary sm">Resume</button>
+												</div>
+											</li>
+											<li class="lib-item">
+												<div class="doc-icon"><svg class="i"><use href="#i-doc" /></svg></div>
+												<div class="lib-meta">
+													<div class="lib-name">Designing for Focus — Field Notes.pdf</div>
+													<div class="lib-sub">Last read: page 12</div>
+												</div>
+												<div class="lib-actions">
+													<button type="button" class="icon-danger" title="Delete">
+														<svg class="i sm"><use href="#i-trash" /></svg>
+													</button>
+													<button type="button" class="btn-primary sm">Resume</button>
+												</div>
+											</li>
+										</ul>
+									</div>
+								</div>
+							</div>
+							<div class="overlay">
+								<div class="dialog">
+									<div class="dialog-top">
+										<div class="danger-icon"><svg class="i"><use href="#i-trash" /></svg></div>
+										<div>
+											<h2>Delete this document?</h2>
+											<p>
+												<b>The Quiet Architecture of Attention.pdf</b> will be removed from
+												your library, together with its notes and saved reading position. This
+												cannot be undone.
+											</p>
+										</div>
+									</div>
+									<div class="dialog-actions">
+										<button type="button" class="dialog-cancel">Cancel</button>
+										<button type="button" class="dialog-danger">Delete</button>
+									</div>
+								</div>
+							</div>
+						</div>
+					</div>
+				</div>
+				<div class="screen-note">
+					<div><b>Why it works:</b> the icon, title and copy all name the consequence. Cancel is focused by default.</div>
+					<div><b>Worth a look:</b> the copy names notes and reading position but not annotations, which are also deleted by the cascade.</div>
+				</div>
+			</article>
+
+			<!-- 04 · Reader — idle -->
+			<article class="screen-block" id="reader-idle">
+				<div class="screen-meta">
+					<span class="screen-num">04</span>
+					<div>
+						<h2>Reader — idle</h2>
+						<p>The full reading surface: outline, page bar, rendered paper, annotation marks and the floating player.</p>
+					</div>
+					<div class="screen-tags"><span class="tag">Default</span><span class="tag">Reader</span></div>
+				</div>
+				<div class="screen-stage">
+					<div class="screen">
+						<div class="reader-screen">
+							<header class="app-header">
+								<div class="left">
+									<button type="button" class="btn icon-only back-btn" title="Back to library">
+										<svg class="i sm"><use href="#i-chevron-left" /></svg>
+									</button>
+									<span class="doc-title">The Quiet Architecture of Attention</span>
+								</div>
+								<div class="right">
+									<button type="button" class="btn icon-only" title="Annotations">
+										<svg class="i sm"><use href="#i-highlighter" /></svg>
+										<span class="badge">5</span>
+									</button>
+									<button type="button" class="btn icon-only" title="Line notes">
+										<svg class="i sm"><use href="#i-note" /></svg>
+										<span class="badge">3</span>
+									</button>
+									<button type="button" class="btn icon-only" title="Theme">
+										<svg class="i sm"><use href="#i-theme" /></svg>
+									</button>
+								</div>
+							</header>
+							<div class="progress"><span style="width: 33%"></span></div>
+							<div class="app-body">
+								<aside class="outline">
+									<div class="outline-head">
+										<span class="outline-title">Sections</span>
+										<button type="button" class="mini-btn" title="Hide sections">
+											<svg class="i xs"><use href="#i-chevron-left" /></svg>
+										</button>
+									</div>
+									<ul class="outline-list">
+										<li class="outline-item"><span class="tw"></span><span class="label">Cover</span><span class="pg">1</span></li>
+										<li class="outline-item"><span class="tw"></span><span class="label">Preface</span><span class="pg">5</span></li>
+										<li class="outline-item"><span class="tw"><svg class="i xs" style="transform: rotate(90deg)"><use href="#i-chevron-right" /></svg></span><span class="label">Part One · Attention</span><span class="pg">21</span></li>
+										<li class="outline-item depth-1 active"><span class="tw"></span><span class="label">1. Three kinds of quiet</span><span class="pg">42</span></li>
+										<li class="outline-item depth-1"><span class="tw"></span><span class="label">2. The shape of a room</span><span class="pg">58</span></li>
+										<li class="outline-item depth-1"><span class="tw"></span><span class="label">3. Instruments of return</span><span class="pg">71</span></li>
+										<li class="outline-item"><span class="tw"><svg class="i xs"><use href="#i-chevron-right" /></svg></span><span class="label">Part Two · Practice</span><span class="pg">89</span></li>
+										<li class="outline-item"><span class="tw"></span><span class="label">Notes</span><span class="pg">118</span></li>
+										<li class="outline-item"><span class="tw"></span><span class="label">Index</span><span class="pg">124</span></li>
+									</ul>
+								</aside>
+								<main class="reader-main">
+									<div class="pagebar">
+										<button type="button" class="btn">
+											<svg class="i sm"><use href="#i-arrow-left" /></svg>
+											Prev
+										</button>
+										<div class="page-count">
+											<span>Page</span>
+											<span class="page-input">42</span>
+											<span class="page-total">/ 128</span>
+										</div>
+										<button type="button" class="btn">
+											Next
+											<svg class="i sm"><use href="#i-chevron-right" /></svg>
+										</button>
+									</div>
+									<div class="scroll">
+										<div class="paper-wrap">
+											<article class="paper">
+												<div class="paper-running"><span>The Quiet Architecture of Attention</span><span>42</span></div>
+												<p class="kicker">Part One · Attention</p>
+												<h1>Three kinds of quiet</h1>
+												<p class="lede">The room was not silent. It was full of small, deliberate sounds: the tick of the radiator, a page turning two rows over, the soft click of a pen being capped.</p>
+												<p class="dropcap">We tend to think of quiet as the absence of noise, a blank space waiting to be filled. But <span class="hl">the quietest rooms I have known were not empty at all</span>. They were arranged — carefully, almost tenderly — around the work of paying attention.</p>
+												<p>A practice of attention begins with a decision about what to keep close and what to let fall away. The decision is rarely dramatic. It looks more like moving a chair, <span class="hl green">closing a tab, or leaving a book open at the right page</span>.</p>
+												<blockquote class="pullquote">“Attention is less a spotlight than a practice of returning.”</blockquote>
+												<p>Every return is <span class="cmt">a small act of repair</span>. The mind wanders; the page waits; we come back. Over time, <span class="hl blue">the returning becomes the work itself</span>.</p>
+												<p>This is why the architecture of a room matters more than its decoration. A good room does not <span class="strike">demand focus</span>. It simply makes focus a little easier to find.</p>
+												<p class="footnote">1. Simone Weil, <i>Waiting for God</i> (1951), 111–12.</p>
+											</article>
+											<button type="button" class="page-marker" style="right: -30px; top: 614px" title="Open annotation note">
+												<svg class="i"><use href="#i-comment" /></svg>
+											</button>
+											<button type="button" class="note-marker" style="top: 228px" title="Line note">
+												<svg class="i"><use href="#i-note" /></svg>
+											</button>
+											<button type="button" class="note-marker" style="top: 640px" title="Line note">
+												<svg class="i"><use href="#i-note" /></svg>
+											</button>
+										</div>
+									</div>
+								</main>
+							</div>
+							<div class="player">
+								<button type="button" class="play" title="Play">
+									<svg class="i play-icon"><use href="#i-play" /></svg>
+								</button>
+								<div class="meter">
+									<div class="track"><span style="width: 0%"></span></div>
+									<div class="status-row">
+										<span class="status">0%</span>
+										<span class="dot">·</span>
+										<div class="voice-wrap">
+											<button type="button" class="voice-btn">
+												Ava
+												<svg class="i"><use href="#i-chevron-down" /></svg>
+											</button>
+										</div>
+									</div>
+								</div>
+								<span class="vsep"></span>
+								<button type="button" class="rate">1×</button>
+								<button type="button" class="stop" title="Stop"><svg class="i sm"><use href="#i-x" /></svg></button>
+							</div>
+						</div>
+					</div>
+				</div>
+				<div class="screen-note">
+					<div><b>Why it works:</b> the paper is the hero. Warm highlights read as pencil, not neon, and the floating player stays out of the text column.</div>
+					<div><b>Worth a look:</b> the outline, page bar and three reading tools still compete with a 660px page; the document title now anchors the header.</div>
+				</div>
+			</article>
+
+			<!-- 05 · Reader — selection -->
+			<article class="screen-block" id="reader-selection">
+				<div class="screen-meta">
+					<span class="screen-num">05</span>
+					<div>
+						<h2>Reader — text selected</h2>
+						<p>Selecting a passage raises the annotation toolbar with four highlight colours, strike and note.</p>
+					</div>
+					<div class="screen-tags"><span class="tag">Selection</span><span class="tag">Toolbar</span></div>
+				</div>
+				<div class="screen-stage">
+					<div class="screen">
+						<div class="reader-screen">
+							<header class="app-header">
+								<div class="left">
+									<button type="button" class="btn icon-only back-btn" title="Back to library">
+										<svg class="i sm"><use href="#i-chevron-left" /></svg>
+									</button>
+									<span class="doc-title">The Quiet Architecture of Attention</span>
+								</div>
+								<div class="right">
+									<button type="button" class="btn icon-only" title="Annotations">
+										<svg class="i sm"><use href="#i-highlighter" /></svg>
+										<span class="badge">5</span>
+									</button>
+									<button type="button" class="btn icon-only" title="Line notes">
+										<svg class="i sm"><use href="#i-note" /></svg>
+										<span class="badge">3</span>
+									</button>
+									<button type="button" class="btn icon-only" title="Theme">
+										<svg class="i sm"><use href="#i-theme" /></svg>
+									</button>
+								</div>
+							</header>
+							<div class="progress"><span style="width: 33%"></span></div>
+							<div class="app-body">
+								<aside class="outline">
+									<div class="outline-head">
+										<span class="outline-title">Sections</span>
+										<button type="button" class="mini-btn" title="Hide sections">
+											<svg class="i xs"><use href="#i-chevron-left" /></svg>
+										</button>
+									</div>
+									<ul class="outline-list">
+										<li class="outline-item"><span class="tw"></span><span class="label">Cover</span><span class="pg">1</span></li>
+										<li class="outline-item"><span class="tw"></span><span class="label">Preface</span><span class="pg">5</span></li>
+										<li class="outline-item"><span class="tw"><svg class="i xs" style="transform: rotate(90deg)"><use href="#i-chevron-right" /></svg></span><span class="label">Part One · Attention</span><span class="pg">21</span></li>
+										<li class="outline-item depth-1 active"><span class="tw"></span><span class="label">1. Three kinds of quiet</span><span class="pg">42</span></li>
+										<li class="outline-item depth-1"><span class="tw"></span><span class="label">2. The shape of a room</span><span class="pg">58</span></li>
+										<li class="outline-item depth-1"><span class="tw"></span><span class="label">3. Instruments of return</span><span class="pg">71</span></li>
+										<li class="outline-item"><span class="tw"><svg class="i xs"><use href="#i-chevron-right" /></svg></span><span class="label">Part Two · Practice</span><span class="pg">89</span></li>
+										<li class="outline-item"><span class="tw"></span><span class="label">Notes</span><span class="pg">118</span></li>
+										<li class="outline-item"><span class="tw"></span><span class="label">Index</span><span class="pg">124</span></li>
+									</ul>
+								</aside>
+								<main class="reader-main">
+									<div class="pagebar">
+										<button type="button" class="btn">
+											<svg class="i sm"><use href="#i-arrow-left" /></svg>
+											Prev
+										</button>
+										<div class="page-count">
+											<span>Page</span>
+											<span class="page-input">42</span>
+											<span class="page-total">/ 128</span>
+										</div>
+										<button type="button" class="btn">
+											Next
+											<svg class="i sm"><use href="#i-chevron-right" /></svg>
+										</button>
+									</div>
+									<div class="scroll">
+										<div class="paper-wrap">
+											<article class="paper">
+												<div class="paper-running"><span>The Quiet Architecture of Attention</span><span>42</span></div>
+												<p class="kicker">Part One · Attention</p>
+												<h1>Three kinds of quiet</h1>
+												<p class="lede">The room was not silent. It was full of small, deliberate sounds: the tick of the radiator, a page turning two rows over, the soft click of a pen being capped.</p>
+												<p class="dropcap">We tend to think of quiet as the absence of noise, a blank space waiting to be filled. But <span class="hl">the quietest rooms I have known were not empty at all</span>. They were arranged — carefully, almost tenderly — around the work of paying attention.</p>
+												<p>A practice of attention begins with a decision about <span class="selection">what to keep close and what to let fall away</span>. The decision is rarely dramatic. It looks more like moving a chair, <span class="hl green">closing a tab, or leaving a book open at the right page</span>.</p>
+												<blockquote class="pullquote">“Attention is less a spotlight than a practice of returning.”</blockquote>
+												<p>Every return is <span class="cmt">a small act of repair</span>. The mind wanders; the page waits; we come back. Over time, <span class="hl blue">the returning becomes the work itself</span>.</p>
+												<p>This is why the architecture of a room matters more than its decoration. A good room does not <span class="strike">demand focus</span>. It simply makes focus a little easier to find.</p>
+												<p class="footnote">1. Simone Weil, <i>Waiting for God</i> (1951), 111–12.</p>
+											</article>
+											<button type="button" class="page-marker" style="right: -30px; top: 614px" title="Open annotation note">
+												<svg class="i"><use href="#i-comment" /></svg>
+											</button>
+										</div>
+										<div class="annot-toolbar" style="left: 560px; top: 388px">
+											<span class="tb-label">Highlight</span>
+											<button type="button" class="swatch" style="background: #f5c84c" title="Yellow"></button>
+											<button type="button" class="swatch" style="background: #7bd88f" title="Green"></button>
+											<button type="button" class="swatch" style="background: #7fb3ff" title="Blue"></button>
+											<button type="button" class="swatch" style="background: #ff9ec7" title="Pink"></button>
+											<span class="tb-sep"></span>
+											<button type="button" class="tool">
+												<svg class="i xs"><use href="#i-strike" /></svg>
+												Strike
+											</button>
+											<button type="button" class="tool">
+												<svg class="i xs"><use href="#i-comment" /></svg>
+												Note
+											</button>
+										</div>
+									</div>
+								</main>
+							</div>
+							<div class="player">
+								<button type="button" class="play" title="Play">
+									<svg class="i play-icon"><use href="#i-play" /></svg>
+								</button>
+								<div class="meter">
+									<div class="track"><span style="width: 0%"></span></div>
+									<div class="status-row">
+										<span class="status">0%</span>
+										<span class="dot">·</span>
+										<div class="voice-wrap">
+											<button type="button" class="voice-btn">
+												Ava
+												<svg class="i"><use href="#i-chevron-down" /></svg>
+											</button>
+										</div>
+									</div>
+								</div>
+								<span class="vsep"></span>
+								<button type="button" class="rate">1×</button>
+								<button type="button" class="stop" title="Stop"><svg class="i sm"><use href="#i-x" /></svg></button>
+							</div>
+						</div>
+					</div>
+				</div>
+				<div class="screen-note">
+					<div><b>Why it works:</b> colour is the fastest possible label; strike and note sit one click away, and the toolbar is compact enough to hover near the selection.</div>
+					<div><b>Worth a look:</b> there is no confirmation of the chosen colour, and no keyboard equivalent visible for the four swatches.</div>
+				</div>
+			</article>
+
+			<!-- 06 · Reader — note composer -->
+			<article class="screen-block" id="reader-note">
+				<div class="screen-meta">
+					<span class="screen-num">06</span>
+					<div>
+						<h2>Reader — selection note</h2>
+						<p>Choosing Note keeps the selection and opens a small composer over the page.</p>
+					</div>
+					<div class="screen-tags"><span class="tag">Popover</span><span class="tag">Compose</span></div>
+				</div>
+				<div class="screen-stage">
+					<div class="screen">
+						<div class="reader-screen">
+							<header class="app-header">
+								<div class="left">
+									<button type="button" class="btn icon-only back-btn" title="Back to library">
+										<svg class="i sm"><use href="#i-chevron-left" /></svg>
+									</button>
+									<span class="doc-title">The Quiet Architecture of Attention</span>
+								</div>
+								<div class="right">
+									<button type="button" class="btn icon-only" title="Annotations">
+										<svg class="i sm"><use href="#i-highlighter" /></svg>
+										<span class="badge">5</span>
+									</button>
+									<button type="button" class="btn icon-only" title="Line notes">
+										<svg class="i sm"><use href="#i-note" /></svg>
+										<span class="badge">3</span>
+									</button>
+									<button type="button" class="btn icon-only" title="Theme">
+										<svg class="i sm"><use href="#i-theme" /></svg>
+									</button>
+								</div>
+							</header>
+							<div class="progress"><span style="width: 33%"></span></div>
+							<div class="app-body">
+								<aside class="outline">
+									<div class="outline-head">
+										<span class="outline-title">Sections</span>
+										<button type="button" class="mini-btn" title="Hide sections">
+											<svg class="i xs"><use href="#i-chevron-left" /></svg>
+										</button>
+									</div>
+									<ul class="outline-list">
+										<li class="outline-item"><span class="tw"></span><span class="label">Cover</span><span class="pg">1</span></li>
+										<li class="outline-item"><span class="tw"></span><span class="label">Preface</span><span class="pg">5</span></li>
+										<li class="outline-item"><span class="tw"><svg class="i xs" style="transform: rotate(90deg)"><use href="#i-chevron-right" /></svg></span><span class="label">Part One · Attention</span><span class="pg">21</span></li>
+										<li class="outline-item depth-1 active"><span class="tw"></span><span class="label">1. Three kinds of quiet</span><span class="pg">42</span></li>
+										<li class="outline-item depth-1"><span class="tw"></span><span class="label">2. The shape of a room</span><span class="pg">58</span></li>
+										<li class="outline-item depth-1"><span class="tw"></span><span class="label">3. Instruments of return</span><span class="pg">71</span></li>
+										<li class="outline-item"><span class="tw"><svg class="i xs"><use href="#i-chevron-right" /></svg></span><span class="label">Part Two · Practice</span><span class="pg">89</span></li>
+										<li class="outline-item"><span class="tw"></span><span class="label">Notes</span><span class="pg">118</span></li>
+										<li class="outline-item"><span class="tw"></span><span class="label">Index</span><span class="pg">124</span></li>
+									</ul>
+								</aside>
+								<main class="reader-main">
+									<div class="pagebar">
+										<button type="button" class="btn">
+											<svg class="i sm"><use href="#i-arrow-left" /></svg>
+											Prev
+										</button>
+										<div class="page-count">
+											<span>Page</span>
+											<span class="page-input">42</span>
+											<span class="page-total">/ 128</span>
+										</div>
+										<button type="button" class="btn">
+											Next
+											<svg class="i sm"><use href="#i-chevron-right" /></svg>
+										</button>
+									</div>
+									<div class="scroll">
+										<div class="paper-wrap">
+											<article class="paper">
+												<div class="paper-running"><span>The Quiet Architecture of Attention</span><span>42</span></div>
+												<p class="kicker">Part One · Attention</p>
+												<h1>Three kinds of quiet</h1>
+												<p class="lede">The room was not silent. It was full of small, deliberate sounds: the tick of the radiator, a page turning two rows over, the soft click of a pen being capped.</p>
+												<p class="dropcap">We tend to think of quiet as the absence of noise, a blank space waiting to be filled. But <span class="hl">the quietest rooms I have known were not empty at all</span>. They were arranged — carefully, almost tenderly — around the work of paying attention.</p>
+												<p>A practice of attention begins with a decision about <span class="selection">what to keep close and what to let fall away</span>. The decision is rarely dramatic. It looks more like moving a chair, <span class="hl green">closing a tab, or leaving a book open at the right page</span>.</p>
+												<blockquote class="pullquote">“Attention is less a spotlight than a practice of returning.”</blockquote>
+												<p>Every return is <span class="cmt">a small act of repair</span>. The mind wanders; the page waits; we come back. Over time, <span class="hl blue">the returning becomes the work itself</span>.</p>
+												<p>This is why the architecture of a room matters more than its decoration. A good room does not <span class="strike">demand focus</span>. It simply makes focus a little easier to find.</p>
+												<p class="footnote">1. Simone Weil, <i>Waiting for God</i> (1951), 111–12.</p>
+											</article>
+										</div>
+										<div class="annot-toolbar" style="left: 450px; top: 292px">
+											<span class="tb-label">Highlight</span>
+											<button type="button" class="swatch" style="background: #f5c84c" title="Yellow"></button>
+											<button type="button" class="swatch" style="background: #7bd88f" title="Green"></button>
+											<button type="button" class="swatch" style="background: #7fb3ff" title="Blue"></button>
+											<button type="button" class="swatch" style="background: #ff9ec7" title="Pink"></button>
+											<span class="tb-sep"></span>
+											<button type="button" class="tool">
+												<svg class="i xs"><use href="#i-strike" /></svg>
+												Strike
+											</button>
+											<button type="button" class="tool">
+												<svg class="i xs"><use href="#i-comment" /></svg>
+												Note
+											</button>
+										</div>
+										<div class="note-pop" style="left: 500px; top: 350px">
+											<div class="pop-head">Add note</div>
+											<div class="pop-ta focus">The room isn't silent — it's arranged. That's the distinction I want to keep.<span class="caret"></span></div>
+											<div class="pop-actions">
+												<button type="button" class="btn-mini cancel">Cancel</button>
+												<button type="button" class="btn-mini save">Save</button>
+											</div>
+											<div class="pop-hint">⌘↵ to save · Esc to cancel</div>
+										</div>
+									</div>
+								</main>
+							</div>
+							<div class="player">
+								<button type="button" class="play" title="Play">
+									<svg class="i play-icon"><use href="#i-play" /></svg>
+								</button>
+								<div class="meter">
+									<div class="track"><span style="width: 0%"></span></div>
+									<div class="status-row">
+										<span class="status">0%</span>
+										<span class="dot">·</span>
+										<div class="voice-wrap">
+											<button type="button" class="voice-btn">
+												Ava
+												<svg class="i"><use href="#i-chevron-down" /></svg>
+											</button>
+										</div>
+									</div>
+								</div>
+								<span class="vsep"></span>
+								<button type="button" class="rate">1×</button>
+								<button type="button" class="stop" title="Stop"><svg class="i sm"><use href="#i-x" /></svg></button>
+							</div>
+						</div>
+					</div>
+				</div>
+				<div class="screen-note">
+					<div><b>Why it works:</b> the composer stays beside the sentence, so the reader never loses the passage they are writing about.</div>
+					<div><b>Worth a look:</b> the toolbar stays open behind the composer; a single transient surface could reduce visual noise.</div>
+				</div>
+			</article>
+
+			<!-- 07 · Reader — annotations panel -->
+			<article class="screen-block" id="reader-annotations">
+				<div class="screen-meta">
+					<span class="screen-num">07</span>
+					<div>
+						<h2>Reader — annotations panel</h2>
+						<p>A right rail lists every highlight, strike and note in the document, grouped by page.</p>
+					</div>
+					<div class="screen-tags"><span class="tag">Panel</span><span class="tag">Annotations</span></div>
+				</div>
+				<div class="screen-stage">
+					<div class="screen">
+						<div class="reader-screen">
+							<header class="app-header">
+								<div class="left">
+									<button type="button" class="btn icon-only back-btn" title="Back to library">
+										<svg class="i sm"><use href="#i-chevron-left" /></svg>
+									</button>
+									<span class="doc-title">The Quiet Architecture of Attention</span>
+								</div>
+								<div class="right">
+									<button type="button" class="btn icon-only active" title="Annotations">
+										<svg class="i sm"><use href="#i-highlighter" /></svg>
+										<span class="badge">5</span>
+									</button>
+									<button type="button" class="btn icon-only" title="Line notes">
+										<svg class="i sm"><use href="#i-note" /></svg>
+										<span class="badge">3</span>
+									</button>
+									<button type="button" class="btn icon-only" title="Theme">
+										<svg class="i sm"><use href="#i-theme" /></svg>
+									</button>
+								</div>
+							</header>
+							<div class="progress"><span style="width: 33%"></span></div>
+							<div class="app-body">
+								<aside class="outline">
+									<div class="outline-head">
+										<span class="outline-title">Sections</span>
+										<button type="button" class="mini-btn" title="Hide sections">
+											<svg class="i xs"><use href="#i-chevron-left" /></svg>
+										</button>
+									</div>
+									<ul class="outline-list">
+										<li class="outline-item"><span class="tw"></span><span class="label">Cover</span><span class="pg">1</span></li>
+										<li class="outline-item"><span class="tw"></span><span class="label">Preface</span><span class="pg">5</span></li>
+										<li class="outline-item"><span class="tw"><svg class="i xs" style="transform: rotate(90deg)"><use href="#i-chevron-right" /></svg></span><span class="label">Part One · Attention</span><span class="pg">21</span></li>
+										<li class="outline-item depth-1 active"><span class="tw"></span><span class="label">1. Three kinds of quiet</span><span class="pg">42</span></li>
+										<li class="outline-item depth-1"><span class="tw"></span><span class="label">2. The shape of a room</span><span class="pg">58</span></li>
+										<li class="outline-item depth-1"><span class="tw"></span><span class="label">3. Instruments of return</span><span class="pg">71</span></li>
+										<li class="outline-item"><span class="tw"><svg class="i xs"><use href="#i-chevron-right" /></svg></span><span class="label">Part Two · Practice</span><span class="pg">89</span></li>
+										<li class="outline-item"><span class="tw"></span><span class="label">Notes</span><span class="pg">118</span></li>
+										<li class="outline-item"><span class="tw"></span><span class="label">Index</span><span class="pg">124</span></li>
+									</ul>
+								</aside>
+								<main class="reader-main">
+									<div class="pagebar">
+										<button type="button" class="btn">
+											<svg class="i sm"><use href="#i-arrow-left" /></svg>
+											Prev
+										</button>
+										<div class="page-count">
+											<span>Page</span>
+											<span class="page-input">42</span>
+											<span class="page-total">/ 128</span>
+										</div>
+										<button type="button" class="btn">
+											Next
+											<svg class="i sm"><use href="#i-chevron-right" /></svg>
+										</button>
+									</div>
+									<div class="scroll">
+										<div class="paper-wrap">
+											<article class="paper">
+												<div class="paper-running"><span>The Quiet Architecture of Attention</span><span>42</span></div>
+												<p class="kicker">Part One · Attention</p>
+												<h1>Three kinds of quiet</h1>
+												<p class="lede">The room was not silent. It was full of small, deliberate sounds: the tick of the radiator, a page turning two rows over, the soft click of a pen being capped.</p>
+												<p class="dropcap">We tend to think of quiet as the absence of noise, a blank space waiting to be filled. But <span class="hl">the quietest rooms I have known were not empty at all</span>. They were arranged — carefully, almost tenderly — around the work of paying attention.</p>
+												<p>A practice of attention begins with a decision about what to keep close and what to let fall away. The decision is rarely dramatic. It looks more like moving a chair, <span class="hl green">closing a tab, or leaving a book open at the right page</span>.</p>
+												<blockquote class="pullquote">“Attention is less a spotlight than a practice of returning.”</blockquote>
+												<p>Every return is <span class="cmt">a small act of repair</span>. The mind wanders; the page waits; we come back. Over time, <span class="hl blue">the returning becomes the work itself</span>.</p>
+												<p>This is why the architecture of a room matters more than its decoration. A good room does not <span class="strike">demand focus</span>. It simply makes focus a little easier to find.</p>
+												<p class="footnote">1. Simone Weil, <i>Waiting for God</i> (1951), 111–12.</p>
+											</article>
+											<button type="button" class="page-marker" style="right: -30px; top: 614px" title="Open annotation note">
+												<svg class="i"><use href="#i-comment" /></svg>
+											</button>
+										</div>
+									</div>
+								</main>
+								<aside class="side-panel">
+									<div class="panel-head">
+										<svg class="i sm"><use href="#i-highlighter" /></svg>
+										<span>Annotations</span>
+										<span class="panel-badge">4</span>
+									</div>
+									<div class="panel-list">
+										<div class="panel-page current">Page 42</div>
+										<div class="ann-item is-hover">
+											<span class="ann-dot yellow"></span>
+											<div class="ann-body">
+												<p class="ann-quote">“the quietest rooms I have known were not empty at all”</p>
+												<span class="ann-meta">Highlight · Page 42</span>
+											</div>
+											<div class="row-actions">
+												<button type="button" class="row-btn" title="Edit note"><svg class="i xs"><use href="#i-edit" /></svg></button>
+												<button type="button" class="row-btn danger" title="Delete annotation"><svg class="i xs"><use href="#i-trash" /></svg></button>
+											</div>
+										</div>
+										<div class="ann-item">
+											<span class="ann-dot orange"></span>
+											<div class="ann-body">
+												<p class="ann-quote">“the returning becomes the work itself”</p>
+												<p class="ann-comment">This is the line I keep coming back to.</p>
+												<span class="ann-meta">Note · Page 42</span>
+											</div>
+											<div class="row-actions">
+												<button type="button" class="row-btn" title="Edit note"><svg class="i xs"><use href="#i-edit" /></svg></button>
+												<button type="button" class="row-btn danger" title="Delete annotation"><svg class="i xs"><use href="#i-trash" /></svg></button>
+											</div>
+										</div>
+										<div class="ann-item">
+											<span class="ann-dot green"></span>
+											<div class="ann-body">
+												<p class="ann-quote">“closing a tab, or leaving a book open at the right page”</p>
+												<span class="ann-meta">Highlight · Page 42</span>
+											</div>
+											<div class="row-actions">
+												<button type="button" class="row-btn" title="Edit note"><svg class="i xs"><use href="#i-edit" /></svg></button>
+												<button type="button" class="row-btn danger" title="Delete annotation"><svg class="i xs"><use href="#i-trash" /></svg></button>
+											</div>
+										</div>
+										<div class="ann-item">
+											<span class="ann-dot"></span>
+											<div class="ann-body">
+												<p class="ann-quote">“demand focus”</p>
+												<span class="ann-meta">Strike · Page 42</span>
+											</div>
+											<div class="row-actions">
+												<button type="button" class="row-btn" title="Edit note"><svg class="i xs"><use href="#i-edit" /></svg></button>
+												<button type="button" class="row-btn danger" title="Delete annotation"><svg class="i xs"><use href="#i-trash" /></svg></button>
+											</div>
+										</div>
+										<div class="panel-page">Page 58</div>
+										<div class="ann-item">
+											<span class="ann-dot yellow"></span>
+											<div class="ann-body">
+												<p class="ann-quote">“A good room does not demand focus.”</p>
+												<span class="ann-meta">Highlight · Page 58</span>
+											</div>
+											<div class="row-actions">
+												<button type="button" class="row-btn" title="Edit note"><svg class="i xs"><use href="#i-edit" /></svg></button>
+												<button type="button" class="row-btn danger" title="Delete annotation"><svg class="i xs"><use href="#i-trash" /></svg></button>
+											</div>
+										</div>
+									</div>
+								</aside>
+							</div>
+							<div class="player">
+								<button type="button" class="play" title="Play">
+									<svg class="i play-icon"><use href="#i-play" /></svg>
+								</button>
+								<div class="meter">
+									<div class="track"><span style="width: 0%"></span></div>
+									<div class="status-row">
+										<span class="status">0%</span>
+										<span class="dot">·</span>
+										<div class="voice-wrap">
+											<button type="button" class="voice-btn">
+												Ava
+												<svg class="i"><use href="#i-chevron-down" /></svg>
+											</button>
+										</div>
+									</div>
+								</div>
+								<span class="vsep"></span>
+								<button type="button" class="rate">1×</button>
+								<button type="button" class="stop" title="Stop"><svg class="i sm"><use href="#i-x" /></svg></button>
+							</div>
+						</div>
+					</div>
+				</div>
+				<div class="screen-note">
+					<div><b>Why it works:</b> grouping by page mirrors the document; quote-first items are easier to recognise than a timestamp or a colour chip alone.</div>
+					<div><b>Worth a look:</b> the panel and the outline together take 540px, leaving less than 900px for the page at 1440 wide.</div>
+				</div>
+			</article>
+
+			<!-- 08 · Reader — line notes -->
+			<article class="screen-block" id="reader-line-notes">
+				<div class="screen-meta">
+					<span class="screen-num">08</span>
+					<div>
+						<h2>Reader — line notes</h2>
+						<p>The legacy notes flow is still readable and editable: margin markers open a note beside the line.</p>
+					</div>
+					<div class="screen-tags"><span class="tag">Panel</span><span class="tag">Legacy</span></div>
+				</div>
+				<div class="screen-stage">
+					<div class="screen">
+						<div class="reader-screen">
+							<header class="app-header">
+								<div class="left">
+									<button type="button" class="btn icon-only back-btn" title="Back to library">
+										<svg class="i sm"><use href="#i-chevron-left" /></svg>
+									</button>
+									<span class="doc-title">The Quiet Architecture of Attention</span>
+								</div>
+								<div class="right">
+									<button type="button" class="btn icon-only" title="Annotations">
+										<svg class="i sm"><use href="#i-highlighter" /></svg>
+										<span class="badge">5</span>
+									</button>
+									<button type="button" class="btn icon-only active" title="Line notes">
+										<svg class="i sm"><use href="#i-note" /></svg>
+										<span class="badge">3</span>
+									</button>
+									<button type="button" class="btn icon-only" title="Theme">
+										<svg class="i sm"><use href="#i-theme" /></svg>
+									</button>
+								</div>
+							</header>
+							<div class="progress"><span style="width: 33%"></span></div>
+							<div class="app-body">
+								<aside class="outline">
+									<div class="outline-head">
+										<span class="outline-title">Sections</span>
+										<button type="button" class="mini-btn" title="Hide sections">
+											<svg class="i xs"><use href="#i-chevron-left" /></svg>
+										</button>
+									</div>
+									<ul class="outline-list">
+										<li class="outline-item"><span class="tw"></span><span class="label">Cover</span><span class="pg">1</span></li>
+										<li class="outline-item"><span class="tw"></span><span class="label">Preface</span><span class="pg">5</span></li>
+										<li class="outline-item"><span class="tw"><svg class="i xs" style="transform: rotate(90deg)"><use href="#i-chevron-right" /></svg></span><span class="label">Part One · Attention</span><span class="pg">21</span></li>
+										<li class="outline-item depth-1 active"><span class="tw"></span><span class="label">1. Three kinds of quiet</span><span class="pg">42</span></li>
+										<li class="outline-item depth-1"><span class="tw"></span><span class="label">2. The shape of a room</span><span class="pg">58</span></li>
+										<li class="outline-item depth-1"><span class="tw"></span><span class="label">3. Instruments of return</span><span class="pg">71</span></li>
+										<li class="outline-item"><span class="tw"><svg class="i xs"><use href="#i-chevron-right" /></svg></span><span class="label">Part Two · Practice</span><span class="pg">89</span></li>
+										<li class="outline-item"><span class="tw"></span><span class="label">Notes</span><span class="pg">118</span></li>
+										<li class="outline-item"><span class="tw"></span><span class="label">Index</span><span class="pg">124</span></li>
+									</ul>
+								</aside>
+								<main class="reader-main">
+									<div class="pagebar">
+										<button type="button" class="btn">
+											<svg class="i sm"><use href="#i-arrow-left" /></svg>
+											Prev
+										</button>
+										<div class="page-count">
+											<span>Page</span>
+											<span class="page-input">42</span>
+											<span class="page-total">/ 128</span>
+										</div>
+										<button type="button" class="btn">
+											Next
+											<svg class="i sm"><use href="#i-chevron-right" /></svg>
+										</button>
+									</div>
+									<div class="scroll">
+										<div class="paper-wrap">
+											<article class="paper">
+												<div class="paper-running"><span>The Quiet Architecture of Attention</span><span>42</span></div>
+												<p class="kicker">Part One · Attention</p>
+												<h1>Three kinds of quiet</h1>
+												<p class="lede">The room was not silent. It was full of small, deliberate sounds: the tick of the radiator, a page turning two rows over, the soft click of a pen being capped.</p>
+												<p class="dropcap">We tend to think of quiet as the absence of noise, a blank space waiting to be filled. But <span class="hl">the quietest rooms I have known were not empty at all</span>. They were arranged — carefully, almost tenderly — around the work of paying attention.</p>
+												<p>A practice of attention begins with a decision about what to keep close and what to let fall away. The decision is rarely dramatic. It looks more like moving a chair, <span class="hl green">closing a tab, or leaving a book open at the right page</span>.</p>
+												<blockquote class="pullquote">“Attention is less a spotlight than a practice of returning.”</blockquote>
+												<p>Every return is <span class="cmt">a small act of repair</span>. The mind wanders; the page waits; we come back. Over time, <span class="hl blue">the returning becomes the work itself</span>.</p>
+												<p>This is why the architecture of a room matters more than its decoration. A good room does not <span class="strike">demand focus</span>. It simply makes focus a little easier to find.</p>
+												<p class="footnote">1. Simone Weil, <i>Waiting for God</i> (1951), 111–12.</p>
+											</article>
+											<button type="button" class="page-marker" style="right: -30px; top: 614px" title="Open annotation note">
+												<svg class="i"><use href="#i-comment" /></svg>
+											</button>
+											<button type="button" class="note-marker" style="top: 228px" title="Line note">
+												<svg class="i"><use href="#i-note" /></svg>
+											</button>
+											<button type="button" class="note-marker" style="top: 430px" title="Line note">
+												<svg class="i"><use href="#i-note" /></svg>
+											</button>
+											<button type="button" class="note-marker" style="top: 640px" title="Line note">
+												<svg class="i"><use href="#i-note" /></svg>
+											</button>
+										</div>
+										<div class="note-pop" style="left: 548px; top: 250px">
+											<div class="pop-head">Edit note</div>
+											<div class="pop-ta focus">Check the Weil citation before the workshop. The 1951 edition uses a different pagination.<span class="caret"></span></div>
+											<div class="pop-actions">
+												<button type="button" class="btn-mini delete">Delete</button>
+												<button type="button" class="btn-mini cancel">Cancel</button>
+												<button type="button" class="btn-mini save">Save</button>
+											</div>
+											<div class="pop-hint">⌘↵ to save · Esc to cancel</div>
+										</div>
+									</div>
+								</main>
+								<aside class="side-panel narrow">
+									<div class="panel-head">
+										<svg class="i sm"><use href="#i-note" /></svg>
+										<span>Line notes</span>
+										<span class="panel-badge">3</span>
+									</div>
+									<div class="panel-list">
+										<div class="panel-page current">Page 42</div>
+										<div class="ann-item is-hover">
+											<div class="ann-body">
+												<p class="note-text">Check the Weil citation before the workshop.</p>
+											</div>
+											<div class="row-actions">
+												<button type="button" class="row-btn" title="Edit"><svg class="i xs"><use href="#i-edit" /></svg></button>
+												<button type="button" class="row-btn danger" title="Delete"><svg class="i xs"><use href="#i-trash" /></svg></button>
+											</div>
+										</div>
+										<div class="ann-item">
+											<div class="ann-body">
+												<p class="note-text">Pair this with the James Clear piece on environment design.</p>
+											</div>
+											<div class="row-actions">
+												<button type="button" class="row-btn" title="Edit"><svg class="i xs"><use href="#i-edit" /></svg></button>
+												<button type="button" class="row-btn danger" title="Delete"><svg class="i xs"><use href="#i-trash" /></svg></button>
+											</div>
+										</div>
+										<div class="panel-page">Page 58</div>
+										<div class="ann-item">
+											<div class="ann-body">
+												<p class="note-text">Ask Priya for the original study.</p>
+											</div>
+											<div class="row-actions">
+												<button type="button" class="row-btn" title="Edit"><svg class="i xs"><use href="#i-edit" /></svg></button>
+												<button type="button" class="row-btn danger" title="Delete"><svg class="i xs"><use href="#i-trash" /></svg></button>
+											</div>
+										</div>
+									</div>
+								</aside>
+							</div>
+							<div class="player">
+								<button type="button" class="play" title="Play">
+									<svg class="i play-icon"><use href="#i-play" /></svg>
+								</button>
+								<div class="meter">
+									<div class="track"><span style="width: 0%"></span></div>
+									<div class="status-row">
+										<span class="status">0%</span>
+										<span class="dot">·</span>
+										<div class="voice-wrap">
+											<button type="button" class="voice-btn">
+												Ava
+												<svg class="i"><use href="#i-chevron-down" /></svg>
+											</button>
+										</div>
+									</div>
+								</div>
+								<span class="vsep"></span>
+								<button type="button" class="rate">1×</button>
+								<button type="button" class="stop" title="Stop"><svg class="i sm"><use href="#i-x" /></svg></button>
+							</div>
+						</div>
+					</div>
+				</div>
+				<div class="screen-note">
+					<div><b>Why it works:</b> the margin marker keeps the line visible and the note editor opens exactly where the thought belongs.</div>
+					<div><b>Worth a look:</b> new line notes can no longer be created; the flow remains for old documents, which means two note affordances with different rules.</div>
+				</div>
+			</article>
+
+			<!-- 09 · Reader — listening -->
+			<article class="screen-block" id="reader-listening">
+				<div class="screen-meta">
+					<span class="screen-num">09</span>
+					<div>
+						<h2>Reader — listening</h2>
+						<p>Word-synced playback: the spoken word is lifted, the player becomes a pause control, and a return-to-audio action appears when the page scrolls away.</p>
+					</div>
+					<div class="screen-tags"><span class="tag">Playback</span><span class="tag">Follow audio</span></div>
+				</div>
+				<div class="screen-stage">
+					<div class="screen">
+						<div class="reader-screen">
+							<header class="app-header">
+								<div class="left">
+									<button type="button" class="btn icon-only back-btn" title="Back to library">
+										<svg class="i sm"><use href="#i-chevron-left" /></svg>
+									</button>
+									<span class="doc-title">The Quiet Architecture of Attention</span>
+								</div>
+								<div class="right">
+									<button type="button" class="btn icon-only" title="Annotations">
+										<svg class="i sm"><use href="#i-highlighter" /></svg>
+										<span class="badge">5</span>
+									</button>
+									<button type="button" class="btn icon-only" title="Line notes">
+										<svg class="i sm"><use href="#i-note" /></svg>
+										<span class="badge">3</span>
+									</button>
+									<button type="button" class="btn icon-only" title="Theme">
+										<svg class="i sm"><use href="#i-theme" /></svg>
+									</button>
+								</div>
+							</header>
+							<div class="progress"><span style="width: 33%"></span></div>
+							<div class="app-body">
+								<aside class="outline">
+									<div class="outline-head">
+										<span class="outline-title">Sections</span>
+										<button type="button" class="mini-btn" title="Hide sections">
+											<svg class="i xs"><use href="#i-chevron-left" /></svg>
+										</button>
+									</div>
+									<ul class="outline-list">
+										<li class="outline-item"><span class="tw"></span><span class="label">Cover</span><span class="pg">1</span></li>
+										<li class="outline-item"><span class="tw"></span><span class="label">Preface</span><span class="pg">5</span></li>
+										<li class="outline-item"><span class="tw"><svg class="i xs" style="transform: rotate(90deg)"><use href="#i-chevron-right" /></svg></span><span class="label">Part One · Attention</span><span class="pg">21</span></li>
+										<li class="outline-item depth-1 active"><span class="tw"></span><span class="label">1. Three kinds of quiet</span><span class="pg">42</span></li>
+										<li class="outline-item depth-1"><span class="tw"></span><span class="label">2. The shape of a room</span><span class="pg">58</span></li>
+										<li class="outline-item depth-1"><span class="tw"></span><span class="label">3. Instruments of return</span><span class="pg">71</span></li>
+										<li class="outline-item"><span class="tw"><svg class="i xs"><use href="#i-chevron-right" /></svg></span><span class="label">Part Two · Practice</span><span class="pg">89</span></li>
+										<li class="outline-item"><span class="tw"></span><span class="label">Notes</span><span class="pg">118</span></li>
+										<li class="outline-item"><span class="tw"></span><span class="label">Index</span><span class="pg">124</span></li>
+									</ul>
+								</aside>
+								<main class="reader-main">
+									<div class="pagebar">
+										<button type="button" class="btn">
+											<svg class="i sm"><use href="#i-arrow-left" /></svg>
+											Prev
+										</button>
+										<div class="page-count">
+											<span>Page</span>
+											<span class="page-input">42</span>
+											<span class="page-total">/ 128</span>
+										</div>
+										<button type="button" class="btn">
+											Next
+											<svg class="i sm"><use href="#i-chevron-right" /></svg>
+										</button>
+									</div>
+									<div class="scroll">
+										<div class="paper-wrap">
+											<article class="paper">
+												<div class="paper-running"><span>The Quiet Architecture of Attention</span><span>42</span></div>
+												<p class="kicker">Part One · Attention</p>
+												<h1>Three kinds of quiet</h1>
+												<p class="lede">The room was not silent. It was full of small, deliberate sounds: the tick of the radiator, a page turning two rows over, the soft click of a pen being capped.</p>
+												<p class="dropcap">We tend to think of quiet as the absence of noise, a blank space waiting to be filled. But <span class="hl">the quietest rooms I have known were not empty at all</span>. They were arranged — carefully, almost tenderly — around the work of paying attention.</p>
+												<p>A practice of attention begins with a decision about what to keep close and what to let fall away. The decision is rarely dramatic. It looks more like moving a chair, <span class="hl green">closing a tab, or leaving a book open at the right page</span>.</p>
+												<blockquote class="pullquote">“Attention is less a spotlight than a practice of returning.”</blockquote>
+												<p>Every return is <span class="cmt">a small act of repair</span>. The mind wanders; <span class="spoken">the page waits</span>; we come back. Over time, <span class="hl blue">the returning becomes the work itself</span>.</p>
+												<p>This is why the architecture of a room matters more than its decoration. A good room does not <span class="strike">demand focus</span>. It simply makes focus a little easier to find.</p>
+												<p class="footnote">1. Simone Weil, <i>Waiting for God</i> (1951), 111–12.</p>
+											</article>
+											<button type="button" class="page-marker" style="right: -30px; top: 614px" title="Open annotation note">
+												<svg class="i"><use href="#i-comment" /></svg>
+											</button>
+										</div>
+									</div>
+								</main>
+							</div>
+							<div class="player">
+								<button type="button" class="play" title="Pause">
+									<svg class="i"><use href="#i-pause" /></svg>
+								</button>
+								<div class="meter">
+									<div class="track"><span style="width: 62%"></span></div>
+									<div class="status-row">
+										<span class="status">Reading…</span>
+										<span class="dot">·</span>
+										<div class="voice-wrap">
+											<button type="button" class="voice-btn">
+												Ava
+												<svg class="i"><use href="#i-chevron-down" /></svg>
+											</button>
+										</div>
+									</div>
+								</div>
+								<span class="vsep"></span>
+								<button type="button" class="rate">1×</button>
+								<button type="button" class="stop" title="Stop"><svg class="i sm"><use href="#i-x" /></svg></button>
+							</div>
+						</div>
+					</div>
+				</div>
+				<div class="screen-note">
+					<div><b>Why it works:</b> the highlight is a soft marker, not a karaoke bar, and “Reading…” makes the player feel alive without stealing focus.</div>
+					<div><b>Worth a look:</b> the follow action only appears after scrolling; a persistent “now reading” marker in the page bar could orient the reader sooner.</div>
+				</div>
+			</article>
+
+			<!-- 10 · Reader — voice menu -->
+			<article class="screen-block" id="reader-voice">
+				<div class="screen-meta">
+					<span class="screen-num">10</span>
+					<div>
+						<h2>Reader — voice menu</h2>
+						<p>The player's one popover: three named neural voices, each with a monogram chip.</p>
+					</div>
+					<div class="screen-tags"><span class="tag">Popover</span><span class="tag">Player</span></div>
+				</div>
+				<div class="screen-stage">
+					<div class="screen">
+						<div class="reader-screen">
+							<header class="app-header">
+								<div class="left">
+									<button type="button" class="btn icon-only back-btn" title="Back to library">
+										<svg class="i sm"><use href="#i-chevron-left" /></svg>
+									</button>
+									<span class="doc-title">The Quiet Architecture of Attention</span>
+								</div>
+								<div class="right">
+									<button type="button" class="btn icon-only" title="Annotations">
+										<svg class="i sm"><use href="#i-highlighter" /></svg>
+										<span class="badge">5</span>
+									</button>
+									<button type="button" class="btn icon-only" title="Line notes">
+										<svg class="i sm"><use href="#i-note" /></svg>
+										<span class="badge">3</span>
+									</button>
+									<button type="button" class="btn icon-only" title="Theme">
+										<svg class="i sm"><use href="#i-theme" /></svg>
+									</button>
+								</div>
+							</header>
+							<div class="progress"><span style="width: 33%"></span></div>
+							<div class="app-body">
+								<aside class="outline">
+									<div class="outline-head">
+										<span class="outline-title">Sections</span>
+										<button type="button" class="mini-btn" title="Hide sections">
+											<svg class="i xs"><use href="#i-chevron-left" /></svg>
+										</button>
+									</div>
+									<ul class="outline-list">
+										<li class="outline-item"><span class="tw"></span><span class="label">Cover</span><span class="pg">1</span></li>
+										<li class="outline-item"><span class="tw"></span><span class="label">Preface</span><span class="pg">5</span></li>
+										<li class="outline-item"><span class="tw"><svg class="i xs" style="transform: rotate(90deg)"><use href="#i-chevron-right" /></svg></span><span class="label">Part One · Attention</span><span class="pg">21</span></li>
+										<li class="outline-item depth-1 active"><span class="tw"></span><span class="label">1. Three kinds of quiet</span><span class="pg">42</span></li>
+										<li class="outline-item depth-1"><span class="tw"></span><span class="label">2. The shape of a room</span><span class="pg">58</span></li>
+										<li class="outline-item depth-1"><span class="tw"></span><span class="label">3. Instruments of return</span><span class="pg">71</span></li>
+										<li class="outline-item"><span class="tw"><svg class="i xs"><use href="#i-chevron-right" /></svg></span><span class="label">Part Two · Practice</span><span class="pg">89</span></li>
+										<li class="outline-item"><span class="tw"></span><span class="label">Notes</span><span class="pg">118</span></li>
+										<li class="outline-item"><span class="tw"></span><span class="label">Index</span><span class="pg">124</span></li>
+									</ul>
+								</aside>
+								<main class="reader-main">
+									<div class="pagebar">
+										<button type="button" class="btn">
+											<svg class="i sm"><use href="#i-arrow-left" /></svg>
+											Prev
+										</button>
+										<div class="page-count">
+											<span>Page</span>
+											<span class="page-input">42</span>
+											<span class="page-total">/ 128</span>
+										</div>
+										<button type="button" class="btn">
+											Next
+											<svg class="i sm"><use href="#i-chevron-right" /></svg>
+										</button>
+									</div>
+									<div class="scroll">
+										<div class="paper-wrap">
+											<article class="paper">
+												<div class="paper-running"><span>The Quiet Architecture of Attention</span><span>42</span></div>
+												<p class="kicker">Part One · Attention</p>
+												<h1>Three kinds of quiet</h1>
+												<p class="lede">The room was not silent. It was full of small, deliberate sounds: the tick of the radiator, a page turning two rows over, the soft click of a pen being capped.</p>
+												<p class="dropcap">We tend to think of quiet as the absence of noise, a blank space waiting to be filled. But <span class="hl">the quietest rooms I have known were not empty at all</span>. They were arranged — carefully, almost tenderly — around the work of paying attention.</p>
+												<p>A practice of attention begins with a decision about what to keep close and what to let fall away. The decision is rarely dramatic. It looks more like moving a chair, <span class="hl green">closing a tab, or leaving a book open at the right page</span>.</p>
+												<blockquote class="pullquote">“Attention is less a spotlight than a practice of returning.”</blockquote>
+												<p>Every return is <span class="cmt">a small act of repair</span>. The mind wanders; <span class="spoken">the page waits</span>; we come back. Over time, <span class="hl blue">the returning becomes the work itself</span>.</p>
+												<p>This is why the architecture of a room matters more than its decoration. A good room does not <span class="strike">demand focus</span>. It simply makes focus a little easier to find.</p>
+												<p class="footnote">1. Simone Weil, <i>Waiting for God</i> (1951), 111–12.</p>
+											</article>
+										</div>
+									</div>
+								</main>
+							</div>
+							<div class="player">
+								<button type="button" class="play" title="Pause">
+									<svg class="i"><use href="#i-pause" /></svg>
+								</button>
+								<div class="meter">
+									<div class="track"><span style="width: 38%"></span></div>
+									<div class="status-row">
+										<span class="status">Reading…</span>
+										<span class="dot">·</span>
+										<div class="voice-wrap">
+											<button type="button" class="voice-btn">
+												Ava
+												<svg class="i"><use href="#i-chevron-down" /></svg>
+											</button>
+											<div class="voice-pop">
+												<div class="voice-heading">Voice</div>
+												<button type="button" class="voice-chip active">
+													<span class="chip-letter">A</span>Ava
+													<svg class="i"><use href="#i-check" /></svg>
+												</button>
+												<button type="button" class="voice-chip">
+													<span class="chip-letter">C</span>Chris
+												</button>
+												<button type="button" class="voice-chip">
+													<span class="chip-letter">E</span>Emma
+												</button>
+											</div>
+										</div>
+									</div>
+								</div>
+								<span class="vsep"></span>
+								<button type="button" class="rate">1×</button>
+								<button type="button" class="stop" title="Stop"><svg class="i sm"><use href="#i-x" /></svg></button>
+							</div>
+						</div>
+					</div>
+				</div>
+				<div class="screen-note">
+					<div><b>Why it works:</b> names and monograms are easier to scan than a native dropdown, and the active chip is unambiguous.</div>
+					<div><b>Worth a look:</b> the popover opens from a control inside the pill; on a short window it can collide with the page.</div>
+				</div>
+			</article>
+
+			<!-- 11 · Reader — scanned page -->
+			<article class="screen-block" id="reader-scan">
+				<div class="screen-meta">
+					<span class="screen-num">11</span>
+					<div>
+						<h2>Reader — scanned page</h2>
+						<p>Image-only pages still render, but the player has nothing to read. The app explains why.</p>
+					</div>
+					<div class="screen-tags"><span class="tag">Edge case</span><span class="tag">Empty state</span></div>
+				</div>
+				<div class="screen-stage">
+					<div class="screen">
+						<div class="reader-screen">
+							<header class="app-header">
+								<div class="left">
+									<button type="button" class="btn icon-only back-btn" title="Back to library">
+										<svg class="i sm"><use href="#i-chevron-left" /></svg>
+									</button>
+									<span class="doc-title">The Quiet Architecture of Attention</span>
+								</div>
+								<div class="right">
+									<button type="button" class="btn icon-only" title="Annotations">
+										<svg class="i sm"><use href="#i-highlighter" /></svg>
+										<span class="badge">5</span>
+									</button>
+									<button type="button" class="btn icon-only" title="Line notes">
+										<svg class="i sm"><use href="#i-note" /></svg>
+										<span class="badge">3</span>
+									</button>
+									<button type="button" class="btn icon-only" title="Theme">
+										<svg class="i sm"><use href="#i-theme" /></svg>
+									</button>
+								</div>
+							</header>
+							<div class="progress"><span style="width: 7%"></span></div>
+							<div class="app-body">
+								<aside class="outline">
+									<div class="outline-head">
+										<span class="outline-title">Sections</span>
+										<button type="button" class="mini-btn" title="Hide sections">
+											<svg class="i xs"><use href="#i-chevron-left" /></svg>
+										</button>
+									</div>
+									<ul class="outline-list">
+										<li class="outline-item"><span class="tw"></span><span class="label">Cover</span><span class="pg">1</span></li>
+										<li class="outline-item active"><span class="tw"></span><span class="label">Preface</span><span class="pg">5</span></li>
+										<li class="outline-item"><span class="tw"><svg class="i xs"><use href="#i-chevron-right" /></svg></span><span class="label">Part One · Attention</span><span class="pg">21</span></li>
+										<li class="outline-item depth-1"><span class="tw"></span><span class="label">1. Three kinds of quiet</span><span class="pg">42</span></li>
+										<li class="outline-item depth-1"><span class="tw"></span><span class="label">2. The shape of a room</span><span class="pg">58</span></li>
+										<li class="outline-item depth-1"><span class="tw"></span><span class="label">3. Instruments of return</span><span class="pg">71</span></li>
+										<li class="outline-item"><span class="tw"><svg class="i xs"><use href="#i-chevron-right" /></svg></span><span class="label">Part Two · Practice</span><span class="pg">89</span></li>
+										<li class="outline-item"><span class="tw"></span><span class="label">Notes</span><span class="pg">118</span></li>
+										<li class="outline-item"><span class="tw"></span><span class="label">Index</span><span class="pg">124</span></li>
+									</ul>
+								</aside>
+								<main class="reader-main">
+									<div class="pagebar">
+										<button type="button" class="btn">
+											<svg class="i sm"><use href="#i-arrow-left" /></svg>
+											Prev
+										</button>
+										<div class="page-count">
+											<span>Page</span>
+											<span class="page-input">9</span>
+											<span class="page-total">/ 128</span>
+										</div>
+										<button type="button" class="btn">
+											Next
+											<svg class="i sm"><use href="#i-chevron-right" /></svg>
+										</button>
+									</div>
+									<div class="scroll">
+										<div class="paper-wrap">
+											<article class="paper" style="filter: grayscale(0.75) blur(0.6px); opacity: 0.8">
+												<div class="paper-running"><span>Preface</span><span>9</span></div>
+												<p class="kicker">Plate 4</p>
+												<h1 style="font-size: 30px">The reading room, 1938</h1>
+												<div style="height: 250px; margin: 18px 0 14px; border-radius: 2px; background: linear-gradient(145deg, #b6ada0 0%, #d7d0c4 42%, #948b7e 100%); box-shadow: inset 0 0 60px rgba(44, 38, 32, 0.35)"></div>
+												<p>The room was built around a single long table. Light arrived from the north, slowly, and the chairs were deliberately heavy.</p>
+												<p>Photograph from the archive of the Institute for Attention, plate 4. Reproduced without OCR.</p>
+												<p class="footnote">2. Institute for Attention, <i>Annual Report</i> (1938), 14.</p>
+											</article>
+											<div class="scan-veil">
+												<div>
+													No text on this page<br />
+													<span style="font-size: 13px">Scanned/image PDFs are not supported — no OCR.</span>
+												</div>
+											</div>
+										</div>
+									</div>
+								</main>
+							</div>
+							<div class="player">
+								<button type="button" class="play" title="Play">
+									<svg class="i play-icon"><use href="#i-play" /></svg>
+								</button>
+								<div class="meter">
+									<div class="track"><span style="width: 0%"></span></div>
+									<div class="status-row">
+										<span class="status">0%</span>
+										<span class="dot">·</span>
+										<div class="voice-wrap">
+											<button type="button" class="voice-btn">
+												Ava
+												<svg class="i"><use href="#i-chevron-down" /></svg>
+											</button>
+										</div>
+									</div>
+								</div>
+								<span class="vsep"></span>
+								<button type="button" class="rate">1×</button>
+								<button type="button" class="stop" title="Stop"><svg class="i sm"><use href="#i-x" /></svg></button>
+							</div>
+						</div>
+					</div>
+				</div>
+				<div class="screen-note">
+					<div><b>Why it works:</b> the page is still shown, so the reader can see what they are missing instead of a blank pane.</div>
+					<div><b>Worth a look:</b> the message blocks the page and offers no route forward — no “open original” or “try another page”.</div>
+				</div>
+			</article>
+
+			<!-- 12 · Palette & type -->
+			<article class="screen-block" id="palette">
+				<div class="screen-meta">
+					<span class="screen-num">12</span>
+					<div>
+						<h2>Palette &amp; type</h2>
+						<p>Three reading climates built from one token set. The paper stays warm in every theme.</p>
+					</div>
+					<div class="screen-tags"><span class="tag">Reference</span><span class="tag">Tokens</span></div>
+				</div>
+				<div class="screen-stage">
+					<div class="screen">
+						<div class="sheet">
+							<div class="sheet-head">
+								<div>
+									<p class="kicker">Foundation</p>
+									<h1>Three climates for reading</h1>
+								</div>
+								<p>Light and sepia keep the page warmer than the chrome. Dark inverts the room but never the paper, so highlights stay legible.</p>
+							</div>
+
+							<div class="theme-grid">
+								<div class="theme-card">
+									<div class="theme-card-head"><span class="theme-name">Light</span><span class="theme-desc">Warm paper</span></div>
+									<div class="theme-preview" data-theme="light">
+									<div class="mini-app">
+										<div class="mini-top">
+											<svg class="logo" aria-label="readr"><use href="#readr-logo" /></svg>
+											<span class="mini-pill">Open PDF…</span>
+										</div>
+										<div class="mini-body">
+											<div class="mini-paper">
+												<div class="mini-kicker">Part One · Attention</div>
+												<div class="mini-title">Three kinds of quiet</div>
+												<div class="mini-line w90"></div>
+												<div class="mini-line"></div>
+												<div class="mini-line w75"></div>
+												<div class="mini-line hl w90"></div>
+												<div class="mini-line w60"></div>
+												<div class="mini-line"></div>
+												<div class="mini-line spoken w75"></div>
+												<div class="mini-line w90"></div>
+												<div class="mini-line w60"></div>
+											</div>
+										</div>
+										<div class="mini-player">
+											<span class="mini-play"><svg class="i"><use href="#i-play" /></svg></span>
+											<div class="mini-meter">
+												<div class="mini-track"><span style="width: 38%"></span></div>
+												<div class="mini-status">Reading… · Ava</div>
+											</div>
+											<span class="mini-rate">1×</span>
+										</div>
+									</div>
+									</div>
+									<div class="swatch-row">
+										<span class="swatch-token"><i style="background: #f5ead8"></i>bg</span>
+										<span class="swatch-token"><i style="background: #f9f4ed"></i>surface</span>
+										<span class="swatch-token"><i style="background: #201e1d"></i>text</span>
+										<span class="swatch-token"><i style="background: #c67139"></i>accent</span>
+										<span class="swatch-token"><i style="background: #8c491a"></i>ink</span>
+									</div>
+								</div>
+
+								<div class="theme-card">
+									<div class="theme-card-head"><span class="theme-name">Sepia</span><span class="theme-desc">Old book</span></div>
+									<div class="theme-preview" data-theme="sepia">
+									<div class="mini-app">
+										<div class="mini-top">
+											<svg class="logo" aria-label="readr"><use href="#readr-logo" /></svg>
+											<span class="mini-pill">Open PDF…</span>
+										</div>
+										<div class="mini-body">
+											<div class="mini-paper">
+												<div class="mini-kicker">Part One · Attention</div>
+												<div class="mini-title">Three kinds of quiet</div>
+												<div class="mini-line w90"></div>
+												<div class="mini-line"></div>
+												<div class="mini-line w75"></div>
+												<div class="mini-line hl w90"></div>
+												<div class="mini-line w60"></div>
+												<div class="mini-line"></div>
+												<div class="mini-line spoken w75"></div>
+												<div class="mini-line w90"></div>
+												<div class="mini-line w60"></div>
+											</div>
+										</div>
+										<div class="mini-player">
+											<span class="mini-play"><svg class="i"><use href="#i-play" /></svg></span>
+											<div class="mini-meter">
+												<div class="mini-track"><span style="width: 38%"></span></div>
+												<div class="mini-status">Reading… · Ava</div>
+											</div>
+											<span class="mini-rate">1×</span>
+										</div>
+									</div>
+									</div>
+									<div class="swatch-row">
+										<span class="swatch-token"><i style="background: #efe0c4"></i>bg</span>
+										<span class="swatch-token"><i style="background: #f7ecd8"></i>surface</span>
+										<span class="swatch-token"><i style="background: #2e2b25"></i>text</span>
+										<span class="swatch-token"><i style="background: #b2622d"></i>accent</span>
+										<span class="swatch-token"><i style="background: #643312"></i>ink</span>
+									</div>
+								</div>
+
+								<div class="theme-card">
+									<div class="theme-card-head"><span class="theme-name">Dark</span><span class="theme-desc">Low light</span></div>
+									<div class="theme-preview" data-theme="dark">
+									<div class="mini-app">
+										<div class="mini-top">
+											<svg class="logo" aria-label="readr"><use href="#readr-logo" /></svg>
+											<span class="mini-pill">Open PDF…</span>
+										</div>
+										<div class="mini-body">
+											<div class="mini-paper">
+												<div class="mini-kicker">Part One · Attention</div>
+												<div class="mini-title">Three kinds of quiet</div>
+												<div class="mini-line w90"></div>
+												<div class="mini-line"></div>
+												<div class="mini-line w75"></div>
+												<div class="mini-line hl w90"></div>
+												<div class="mini-line w60"></div>
+												<div class="mini-line"></div>
+												<div class="mini-line spoken w75"></div>
+												<div class="mini-line w90"></div>
+												<div class="mini-line w60"></div>
+											</div>
+										</div>
+										<div class="mini-player">
+											<span class="mini-play"><svg class="i"><use href="#i-play" /></svg></span>
+											<div class="mini-meter">
+												<div class="mini-track"><span style="width: 38%"></span></div>
+												<div class="mini-status">Reading… · Ava</div>
+											</div>
+											<span class="mini-rate">1×</span>
+										</div>
+									</div>
+									</div>
+									<div class="swatch-row">
+										<span class="swatch-token"><i style="background: #201e1d"></i>bg</span>
+										<span class="swatch-token"><i style="background: #2e2b25"></i>surface</span>
+										<span class="swatch-token"><i style="background: #f9f4ed"></i>text</span>
+										<span class="swatch-token"><i style="background: #f6a06b"></i>accent</span>
+										<span class="swatch-token"><i style="background: #ffc6a5"></i>ink</span>
+									</div>
+								</div>
+							</div>
+
+							<div class="type-row">
+								<div class="type-card">
+									<div class="sample"><b style="font-family: var(--font-display)">Aa</b><span>Caprasimo carries the moments that should feel spoken: the home title, library empty states, panel headings.</span></div>
+									<div class="meta">Display · 29–38px</div>
+								</div>
+								<div class="type-card">
+									<div class="sample"><b style="font-family: var(--font-body); font-weight: 600">Aa</b><span>Figtree does the work: controls, metadata, panels and the player. Tight, quiet, legible at 11px.</span></div>
+									<div class="meta">Interface · 11–14px</div>
+								</div>
+								<div class="type-card">
+									<div class="sample"><b style="font-family: Georgia, serif">Aa</b><span>The document itself is a rendered PDF page. The mockup uses Georgia to stand in for that texture.</span></div>
+									<div class="meta">Document · 15–17px</div>
+								</div>
+							</div>
+						</div>
+					</div>
+				</div>
+				<div class="screen-note">
+					<div><b>Why it works:</b> the three themes share geometry and hierarchy; only warmth and contrast change, so switching feels like dimming a lamp.</div>
+					<div><b>Worth a look:</b> dark keeps a bright paper rectangle, which is correct for PDFs but creates a hard glare at night; a “dim paper” option could help.</div>
+				</div>
+			</article>
+
+			<!-- 13 · Components -->
+			<article class="screen-block" id="components">
+				<div class="screen-meta">
+					<span class="screen-num">13</span>
+					<div>
+						<h2>Components &amp; states</h2>
+						<p>The small vocabulary the whole app is built from: pills, swatches, panel rows, the player and the icon set.</p>
+					</div>
+					<div class="screen-tags"><span class="tag">Reference</span><span class="tag">Controls</span></div>
+				</div>
+				<div class="screen-stage">
+					<div class="screen">
+						<div class="sheet">
+							<div class="sheet-head">
+								<div>
+									<p class="kicker">Foundation</p>
+									<h1>Controls &amp; annotation language</h1>
+								</div>
+								<p>Everything is a pill, a swatch or a soft row. The system is intentionally narrow, which is what makes the page feel calm.</p>
+							</div>
+
+							<div class="component-grid">
+								<section class="spec-card">
+									<h3>Buttons <span>one filled action per view</span></h3>
+									<div class="spec-row">
+										<span class="spec-label">Pills</span>
+										<button type="button" class="btn"><svg class="i sm"><use href="#i-chevron-left" /></svg>Library</button>
+										<button type="button" class="btn active">Sections</button>
+										<button type="button" class="btn">Open PDF…</button>
+									</div>
+									<div class="spec-row">
+										<span class="spec-label">Icon pill + count</span>
+										<button type="button" class="btn icon-only"><svg class="i sm"><use href="#i-highlighter" /></svg><span class="badge">5</span></button>
+										<button type="button" class="btn icon-only"><svg class="i sm"><use href="#i-note" /></svg><span class="badge">3</span></button>
+										<button type="button" class="btn icon-only"><svg class="i sm"><use href="#i-theme" /></svg></button>
+									</div>
+									<div class="spec-row">
+										<span class="spec-label">Primary</span>
+										<button type="button" class="btn-primary">Resume</button>
+										<button type="button" class="btn-primary sm">Resume</button>
+									</div>
+									<div class="spec-row">
+										<span class="spec-label">Focus &amp; disabled</span>
+										<button type="button" class="btn" style="border-color: var(--accent); background: var(--soft); color: var(--ink); outline: 2px solid var(--accent); outline-offset: 2px">Open PDF…</button>
+										<button type="button" class="btn-primary" style="opacity: 0.45; cursor: default">Resume</button>
+									</div>
+									<p class="spec-note">Focus uses a 2px accent ring at 2px offset. Destructive actions live in the dialog, never in the header.</p>
+								</section>
+
+								<section class="spec-card">
+									<h3>Annotation tools <span>four colours, two actions</span></h3>
+									<div class="spec-row">
+										<span class="spec-label">Highlights</span>
+										<button type="button" class="swatch" style="background: #f5c84c"></button>
+										<button type="button" class="swatch" style="background: #7bd88f"></button>
+										<button type="button" class="swatch" style="background: #7fb3ff"></button>
+										<button type="button" class="swatch" style="background: #ff9ec7"></button>
+									</div>
+									<div style="padding: 10px 12px; border-radius: 8px; background: #fdfaf3; color: #2c2620; font-family: Georgia, serif; font-size: 12px; line-height: 1.6">
+										A good room does not <span style="background: rgba(245, 200, 76, 0.55)">demand focus</span>. It makes focus <span style="border-bottom: 2px dotted #c67139">easier to find</span>.
+									</div>
+									<div class="spec-row" style="margin-top: 10px">
+										<span class="spec-label">Toolbar</span>
+										<span class="annot-toolbar" style="position: static; box-shadow: var(--shadow-sm)">
+											<span class="tb-label">Highlight</span>
+											<button type="button" class="swatch" style="background: #f5c84c"></button>
+											<button type="button" class="swatch" style="background: #7bd88f"></button>
+											<button type="button" class="swatch" style="background: #7fb3ff"></button>
+											<button type="button" class="swatch" style="background: #ff9ec7"></button>
+											<span class="tb-sep"></span>
+											<button type="button" class="tool"><svg class="i xs"><use href="#i-strike" /></svg>Strike</button>
+											<button type="button" class="tool"><svg class="i xs"><use href="#i-comment" /></svg>Note</button>
+										</span>
+									</div>
+									<div class="spec-row" style="margin-top: 10px">
+										<button type="button" class="page-marker" style="position: static" title="Comment marker">
+											<svg class="i"><use href="#i-comment" /></svg>
+										</button>
+										<span class="note-text" style="font-size: 11px">Margin marker for a note</span>
+									</div>
+									<p class="spec-note">Strike is neutral ink, not red. Notes use a dotted accent underline plus a margin marker.</p>
+								</section>
+
+								<section class="spec-card">
+									<h3>Panel rows <span>quote first, actions on hover</span></h3>
+									<div style="border: 1px solid var(--border); border-radius: 10px; overflow: hidden; background: var(--surface)">
+										<div class="panel-head" style="padding: 9px 12px">
+											<svg class="i sm"><use href="#i-highlighter" /></svg>
+											<span>Annotations</span>
+											<span class="panel-badge">4</span>
+										</div>
+										<div class="ann-item is-hover" style="margin: 0; border-radius: 0">
+											<span class="ann-dot yellow"></span>
+											<div class="ann-body">
+												<p class="ann-quote">“the quietest rooms I have known were not empty at all”</p>
+												<span class="ann-meta">Highlight · Page 42</span>
+											</div>
+											<div class="row-actions">
+												<button type="button" class="row-btn"><svg class="i xs"><use href="#i-edit" /></svg></button>
+												<button type="button" class="row-btn danger"><svg class="i xs"><use href="#i-trash" /></svg></button>
+											</div>
+										</div>
+										<div class="ann-item" style="margin: 0; border-radius: 0">
+											<span class="ann-dot orange"></span>
+											<div class="ann-body">
+												<p class="ann-quote">“the returning becomes the work itself”</p>
+												<p class="ann-comment">This is the line I keep coming back to.</p>
+												<span class="ann-meta">Note · Page 42</span>
+											</div>
+										</div>
+										<div class="ann-item" style="margin: 0; border-radius: 0; border-top: 1px solid var(--border-subtle)">
+											<div class="ann-body">
+												<p class="note-text">Check the Weil citation before the workshop.</p>
+											</div>
+											<div class="row-actions" style="opacity: 1">
+												<button type="button" class="row-btn"><svg class="i xs"><use href="#i-edit" /></svg></button>
+												<button type="button" class="row-btn danger"><svg class="i xs"><use href="#i-trash" /></svg></button>
+											</div>
+										</div>
+									</div>
+									<p class="spec-note">The same row serves line notes and selection notes; only the leading dot and meta line change.</p>
+								</section>
+
+								<section class="spec-card">
+									<h3>Player <span>always floating, never modal</span></h3>
+									<div class="player" style="position: static; transform: none; width: 100%">
+										<button type="button" class="play"><svg class="i"><use href="#i-pause" /></svg></button>
+										<div class="meter">
+											<div class="track"><span style="width: 62%"></span></div>
+											<div class="status-row"><span class="status">Reading…</span><span class="dot">·</span><span class="voice-btn">Ava <svg class="i"><use href="#i-chevron-down" /></svg></span></div>
+										</div>
+										<span class="vsep"></span>
+										<button type="button" class="rate">1×</button>
+										<button type="button" class="stop"><svg class="i sm"><use href="#i-x" /></svg></button>
+									</div>
+									<div class="spec-row" style="margin-top: 12px">
+										<span class="spec-label">Voices</span>
+										<button type="button" class="voice-chip active" style="width: auto"><span class="chip-letter">A</span>Ava</button>
+										<button type="button" class="voice-chip" style="width: auto"><span class="chip-letter">C</span>Chris</button>
+										<button type="button" class="voice-chip" style="width: auto"><span class="chip-letter">E</span>Emma</button>
+									</div>
+									<p class="spec-note">The pill is the only element that overlaps the reading canvas; the page reserves 104px at the bottom.</p>
+								</section>
+
+								<section class="spec-card">
+									<h3>Radii &amp; elevation <span>soft, never sharp</span></h3>
+									<div class="radius-demo">
+										<div class="radius-chip" style="width: 54px; height: 34px; border-radius: 6px">6</div>
+										<div class="radius-chip" style="width: 54px; height: 44px; border-radius: 10px">10</div>
+										<div class="radius-chip" style="width: 54px; height: 54px; border-radius: 14px">14</div>
+										<div class="radius-chip" style="width: 54px; height: 64px; border-radius: 18px">18</div>
+										<div class="radius-chip" style="width: 54px; height: 74px; border-radius: 24px">24</div>
+										<div class="radius-chip" style="width: 54px; height: 30px; border-radius: 999px">∞</div>
+									</div>
+									<div style="display: flex; gap: 8px; margin-top: 5px; color: var(--text-3); font-size: 8px; text-align: center">
+										<span style="width: 54px">panel</span>
+										<span style="width: 54px">input</span>
+										<span style="width: 54px">popover</span>
+										<span style="width: 54px">row</span>
+										<span style="width: 54px">drop</span>
+										<span style="width: 54px">pill</span>
+									</div>
+									<div class="spec-row" style="margin-top: 16px; gap: 12px">
+										<div style="width: 52px; height: 36px; border-radius: 8px; background: var(--surface); box-shadow: var(--shadow-sm)"></div>
+										<div style="width: 52px; height: 36px; border-radius: 8px; background: var(--surface); box-shadow: var(--shadow)"></div>
+										<div style="width: 52px; height: 36px; border-radius: 8px; background: var(--surface); box-shadow: var(--shadow-lg)"></div>
+										<span style="align-self: center; color: var(--text-3); font-size: 8px">sm / md / lg</span>
+									</div>
+									<p class="spec-note">Panels 12px, popovers 14px, library rows 18px, drop target 24px, everything interactive a full pill.</p>
+								</section>
+
+								<section class="spec-card">
+									<h3>Iconography <span>1.7–2.2px strokes</span></h3>
+									<div class="icon-row">
+										<span class="icon-tile"><svg class="i sm"><use href="#i-folder" /></svg></span>
+										<span class="icon-tile"><svg class="i sm"><use href="#i-doc" /></svg></span>
+										<span class="icon-tile"><svg class="i sm"><use href="#i-highlighter" /></svg></span>
+										<span class="icon-tile"><svg class="i sm"><use href="#i-note" /></svg></span>
+										<span class="icon-tile"><svg class="i sm"><use href="#i-comment" /></svg></span>
+										<span class="icon-tile"><svg class="i sm"><use href="#i-strike" /></svg></span>
+										<span class="icon-tile"><svg class="i sm"><use href="#i-theme" /></svg></span>
+										<span class="icon-tile"><svg class="i sm"><use href="#i-trash" /></svg></span>
+										<span class="icon-tile"><svg class="i sm"><use href="#i-edit" /></svg></span>
+										<span class="icon-tile"><svg class="i sm"><use href="#i-list" /></svg></span>
+									</div>
+									<div class="icon-row" style="margin-top: 9px">
+										<span class="icon-tile"><svg class="i sm"><use href="#i-chevron-left" /></svg></span>
+										<span class="icon-tile"><svg class="i sm"><use href="#i-chevron-right" /></svg></span>
+										<span class="icon-tile"><svg class="i sm"><use href="#i-chevron-down" /></svg></span>
+										<span class="icon-tile"><svg class="i sm"><use href="#i-arrow-left" /></svg></span>
+										<span class="icon-tile"><svg class="i sm"><use href="#i-plus" /></svg></span>
+										<span class="icon-tile"><svg class="i sm"><use href="#i-upload" /></svg></span>
+										<span class="icon-tile"><svg class="i sm"><use href="#i-check" /></svg></span>
+										<span class="icon-tile"><svg class="i sm"><use href="#i-back-audio" /></svg></span>
+										<span class="icon-tile"><svg class="i sm"><use href="#i-play" /></svg></span>
+										<span class="icon-tile"><svg class="i sm"><use href="#i-pause" /></svg></span>
+									</div>
+									<p class="spec-note">Line icons at 14–16px, never filled except the play glyph and the comment marker. The brand symbol is the only filled mark.</p>
+								</section>
+							</div>
+						</div>
+					</div>
+				</div>
+				<div class="screen-note">
+					<div><b>Why it works:</b> the vocabulary is small enough to learn in one session, and every control has a clear hover and focus state.</div>
+					<div><b>Worth a look:</b> two icon families (Feather and Font Awesome) appear together; harmonising stroke weight would make the header feel more deliberate.</div>
+				</div>
+			</article>
+
+
+
+			<section class="board-notes" id="notes">
+				<div class="board-notes-head">
+					<div>
+						<p class="kicker">Next pass</p>
+						<h2>What the board surfaces</h2>
+					</div>
+					<p>
+						Observations from laying every state side by side. None of these are bugs; they
+						are the places where the current design asks the reader to work a little harder
+						than it needs to.
+					</p>
+				</div>
+				<div class="notes-grid">
+					<div class="note-card">
+						<h3>Navigation is doing double duty</h3>
+						<ul>
+							<li>The reader header leads with a single back chevron and the document title, then the reading controls.</li>
+							<li>Document switching lives on the library screen, so the reader no longer competes with upload actions.</li>
+							<li>Try a single document menu (title, switch, close) inside the reader to keep switching close at hand.</li>
+						</ul>
+					</div>
+					<div class="note-card">
+						<h3>Two note models, one rail</h3>
+						<ul>
+							<li>Selection notes live in <b>Annotations</b>; line notes live in <b>Line notes</b>. Both use the same 256–280px rail and cannot open together.</li>
+							<li>The line-notes path is legacy: the only way to create one is through an existing note.</li>
+							<li>A future pass could fold both into one <b>Notes</b> panel with All / Highlights / Notes filters.</li>
+						</ul>
+					</div>
+					<div class="note-card">
+						<h3>The canvas gets squeezed</h3>
+						<ul>
+							<li>260px outline + 280px panel leaves 900px for the page at 1440 wide.</li>
+							<li>At a 13-inch window, the PDF is the smallest thing on screen even though it is the point.</li>
+							<li>Consider overlaying the panel, or collapsing the outline to icons, below a breakpoint.</li>
+						</ul>
+					</div>
+					<div class="note-card">
+						<h3>Header hierarchy</h3>
+						<ul>
+							<li>Four controls share one row: the back chevron plus annotations, line notes and theme.</li>
+							<li>Count badges are the only colour in the header; the primary action is visually quiet.</li>
+							<li>Group reading aids in the middle and view controls on the right.</li>
+						</ul>
+					</div>
+					<div class="note-card">
+						<h3>Library scanability</h3>
+						<ul>
+							<li>Rows are comfortable, but every document looks the same: same icon, same weight.</li>
+							<li>No cover, author, page count or recent activity at a glance.</li>
+							<li>A cover thumbnail or a small progress ring would make “Resume” feel earned.</li>
+						</ul>
+					</div>
+					<div class="note-card">
+						<h3>Quiet states could teach</h3>
+						<ul>
+							<li>The empty home is only an uploader; it never mentions word-synced audio or annotations.</li>
+							<li>The scanned-page message explains the limitation but offers no next step.</li>
+							<li>The player’s voice menu is the richest surface; the rest of the app could borrow its confidence.</li>
+						</ul>
+					</div>
+				</div>
+			</section>
+		</main>
+
+		<footer>
+			<span><b>readr</b> design board · static HTML, no build step</span>
+			<span>Source: <b>src/renderer</b> · verifies against commit <b>f26d885</b></span>
+		</footer>
+
+		<div id="flowOverlay" class="flow-overlay" hidden>
+			<div class="flow-top">
+				<svg class="logo" aria-label="readr"><use href="#readr-logo" /></svg>
+				<div class="flow-title">
+					<b id="flowTitle">Home — empty</b>
+					<span id="flowMeta">Click the upload target to continue.</span>
+				</div>
+				<span class="flow-step" id="flowStep">01 / 13</span>
+				<div class="flow-spacer"></div>
+				<div class="flow-actions">
+					<button type="button" id="flowHotspotToggle" class="flow-btn">Hide hotspots</button>
+					<button type="button" id="flowBackBtn" class="flow-btn">Back</button>
+					<button type="button" id="flowNextBtn" class="flow-btn primary">Next</button>
+					<button type="button" id="flowExitBtn" class="flow-btn">Board</button>
+				</div>
+			</div>
+			<div class="flow-stage-wrap">
+				<div class="flow-stage">
+					<div class="flow-canvas" id="flowCanvas">
+						<div id="flowHotspotsLayer" class="flow-hotspots"></div>
+					</div>
+				</div>
+			</div>
+			<div class="flow-bottom">
+				<div class="flow-hint"><b>Click a highlighted control</b> to move through the flow, or use Back / Next.</div>
+				<div class="flow-legend"><span></span>hotspot</div>
+			</div>
+		</div>
+
+		<script>
+			const fitScreens = () => {
+				document.querySelectorAll('.screen-stage').forEach((stage) => {
+					const screen = stage.querySelector('.screen')
+					if (!screen) return
+					const scale = stage.clientWidth / 1440
+					screen.style.transform = `scale(${scale})`
+				})
+			}
+
+			const setTheme = (theme) => {
+				document.documentElement.dataset.theme = theme
+				document.querySelectorAll('[data-set-theme]').forEach((button) => {
+					button.classList.toggle('active', button.dataset.setTheme === theme)
+				})
+				try {
+					localStorage.setItem('readr.mockup.theme', theme)
+				} catch {
+					// Storage can be blocked; the preview still updates for this page.
+				}
+			}
+
+			document.querySelectorAll('[data-set-theme]').forEach((button) => {
+				button.addEventListener('click', () => setTheme(button.dataset.setTheme))
+			})
+
+			try {
+				const saved = localStorage.getItem('readr.mockup.theme')
+				if (saved === 'light' || saved === 'sepia' || saved === 'dark') setTheme(saved)
+			} catch {
+				// Ignore storage failures.
+			}
+
+			/* ── Click-through flow ───────────────────────────── */
+			const FLOW_ORDER = [
+				'home-empty',
+				'home-library',
+				'home-delete',
+				'reader-idle',
+				'reader-selection',
+				'reader-note',
+				'reader-annotations',
+				'reader-line-notes',
+				'reader-listening',
+				'reader-voice',
+				'reader-scan',
+				'palette',
+				'components',
+			]
+
+			const FLOW_HOTSPOTS = {
+				'home-empty': [
+					{ selector: '.dropzone', to: 'home-library', label: 'Open a PDF' },
+					{
+						selector: '.app-header .right .btn:not(.icon-only)',
+						to: 'home-library',
+						label: 'Open PDF…',
+					},
+				],
+				'home-library': [
+					{ selector: '.lib-item', index: 0, to: 'reader-idle', label: 'Open the demo document' },
+					{ selector: '.lib-item', index: 1, to: 'reader-idle', label: 'Open another document' },
+					{ selector: '.lib-item .icon-danger', index: 0, to: 'home-delete', label: 'Delete this document' },
+					{ selector: '.lib-item .btn-primary', index: 0, to: 'reader-idle', label: 'Resume reading' },
+				],
+				'home-delete': [
+					{ selector: '.dialog-cancel', to: 'home-library', label: 'Cancel' },
+					{ selector: '.dialog-danger', to: 'home-library', label: 'Confirm delete' },
+				],
+				'reader-idle': [
+					{ selector: '.app-header .left .btn', to: 'home-library', label: 'Back to library' },
+					{ selector: '.app-header .right > .btn.icon-only', index: 0, to: 'reader-annotations', label: 'Annotations' },
+					{ selector: '.app-header .right > .btn.icon-only', index: 1, to: 'reader-line-notes', label: 'Line notes' },
+					{ selector: '.app-header .right > .btn.icon-only', index: 2, to: 'palette', label: 'Theme' },
+					{ selector: '.paper p', index: 2, to: 'reader-selection', label: 'Select text to annotate' },
+					{ selector: '.page-count', to: 'reader-scan', label: 'Go to a scanned page' },
+					{ selector: '.player .play', to: 'reader-listening', label: 'Play' },
+					{ selector: '.player .voice-btn', to: 'reader-voice', label: 'Voice' },
+				],
+				'reader-selection': [
+					{ selector: '.annot-toolbar .swatch', index: 0, to: 'reader-annotations', label: 'Highlight in yellow' },
+					{ selector: '.annot-toolbar .tool', index: 0, to: 'reader-annotations', label: 'Strike through' },
+					{ selector: '.annot-toolbar .tool', index: 1, to: 'reader-note', label: 'Add a note' },
+				],
+				'reader-note': [
+					{ selector: '.note-pop .btn-mini.cancel', to: 'reader-selection', label: 'Cancel' },
+					{ selector: '.note-pop .btn-mini.save', to: 'reader-annotations', label: 'Save note' },
+				],
+				'reader-annotations': [
+					{ selector: '.app-header .right > .btn.icon-only', index: 0, to: 'reader-idle', label: 'Close annotations' },
+					{ selector: '.ann-item', index: 0, to: 'reader-idle', label: 'Jump to annotation' },
+				],
+				'reader-line-notes': [
+					{ selector: '.app-header .right > .btn.icon-only', index: 1, to: 'reader-idle', label: 'Close line notes' },
+					{ selector: '.note-pop .btn-mini.save', to: 'reader-idle', label: 'Save note' },
+					{ selector: '.note-pop .btn-mini.cancel', to: 'reader-idle', label: 'Cancel' },
+				],
+				'reader-listening': [
+					{ selector: '.player .play', to: 'reader-idle', label: 'Pause' },
+					{ selector: '.player .voice-btn', to: 'reader-voice', label: 'Voice' },
+				],
+				'reader-voice': [
+					{ selector: '.voice-chip', index: 0, to: 'reader-listening', label: 'Choose Ava' },
+					{ selector: '.voice-chip', index: 1, to: 'reader-listening', label: 'Choose Chris' },
+				],
+				'reader-scan': [
+					{ selector: '.page-count', to: 'reader-idle', label: 'Back to a readable page' },
+					{ selector: '.scan-veil', to: 'reader-idle', label: 'Back to a readable page' },
+				],
+				palette: [
+					{ selector: '.theme-card', index: 0, to: 'reader-idle', label: 'Use Light', theme: 'light' },
+					{ selector: '.theme-card', index: 1, to: 'reader-idle', label: 'Use Sepia', theme: 'sepia' },
+					{ selector: '.theme-card', index: 2, to: 'reader-idle', label: 'Use Dark', theme: 'dark' },
+				],
+				components: [
+					{ selector: '.spec-card', index: 3, to: 'reader-listening', label: 'Open the player' },
+				],
+			}
+
+			const flowOverlay = document.getElementById('flowOverlay')
+			const flowCanvas = document.getElementById('flowCanvas')
+			const flowHotspotsLayer = document.getElementById('flowHotspotsLayer')
+			const flowTitle = document.getElementById('flowTitle')
+			const flowMeta = document.getElementById('flowMeta')
+			const flowStep = document.getElementById('flowStep')
+			const flowBackBtn = document.getElementById('flowBackBtn')
+			const flowNextBtn = document.getElementById('flowNextBtn')
+			const flowHotspotToggle = document.getElementById('flowHotspotToggle')
+
+			let flowIndex = 0
+			let flowHistory = []
+
+			const fitFlow = () => {
+				if (flowOverlay.hidden) return
+				const stage = flowOverlay.querySelector('.flow-stage')
+				if (!stage) return
+				const scale = Math.min(stage.clientWidth / 1440, stage.clientHeight / 900)
+				flowCanvas.style.transform = `translate(-50%, -50%) scale(${scale})`
+			}
+
+			const buildFlowHotspots = (id, clone) => {
+				flowHotspotsLayer.replaceChildren()
+				const specs = FLOW_HOTSPOTS[id] ?? []
+				const cloneRect = clone.getBoundingClientRect()
+				const scale = cloneRect.width / 1440 || 1
+
+				specs.forEach((spec) => {
+					const target = clone.querySelectorAll(spec.selector)[spec.index ?? 0]
+					if (!target) return
+					const rect = target.getBoundingClientRect()
+					const button = document.createElement('button')
+					button.type = 'button'
+					button.className = 'flow-hotspot'
+					button.dataset.label = spec.label
+					button.setAttribute('aria-label', spec.label)
+					button.style.left = `${(rect.left - cloneRect.left) / scale}px`
+					button.style.top = `${(rect.top - cloneRect.top) / scale}px`
+					button.style.width = `${rect.width / scale}px`
+					button.style.height = `${rect.height / scale}px`
+					button.addEventListener('click', (event) => {
+						event.stopPropagation()
+						if (spec.theme) setTheme(spec.theme)
+						if (spec.to) goToFlow(spec.to)
+					})
+					flowHotspotsLayer.appendChild(button)
+				})
+			}
+
+			const showFlow = (index) => {
+				const id = FLOW_ORDER[index]
+				if (!id) return
+				const block = document.getElementById(id)
+				const source = block?.querySelector('.screen')
+				if (!source) return
+
+				flowCanvas.querySelectorAll(':scope > .screen').forEach((screen) => screen.remove())
+				const clone = source.cloneNode(true)
+				clone.style.transform = 'none'
+				flowCanvas.insertBefore(clone, flowHotspotsLayer)
+
+				const title = block.querySelector('.screen-meta h2')?.textContent ?? id
+				const meta = block.querySelector('.screen-meta p')?.textContent ?? ''
+				flowTitle.textContent = title
+				flowMeta.textContent = meta
+				flowStep.textContent = `${String(index + 1).padStart(2, '0')} / ${FLOW_ORDER.length}`
+				flowIndex = index
+				flowBackBtn.disabled = flowHistory.length === 0
+				flowNextBtn.disabled = index >= FLOW_ORDER.length - 1
+				buildFlowHotspots(id, clone)
+				fitFlow()
+			}
+
+			const goToFlow = (id) => {
+				const index = FLOW_ORDER.indexOf(id)
+				if (index < 0 || index === flowIndex) return
+				flowHistory.push(flowIndex)
+				showFlow(index)
+			}
+
+			const openFlow = () => {
+				flowHistory = []
+				flowOverlay.hidden = false
+				document.body.style.overflow = 'hidden'
+				flowOverlay.classList.add('show-hotspots')
+				flowHotspotToggle.textContent = 'Hide hotspots'
+				showFlow(0)
+				requestAnimationFrame(fitFlow)
+			}
+
+			const closeFlow = () => {
+				flowOverlay.hidden = true
+				document.body.style.overflow = ''
+				flowCanvas.querySelectorAll(':scope > .screen').forEach((screen) => screen.remove())
+				flowHotspotsLayer.replaceChildren()
+			}
+
+			document.getElementById('flowStart')?.addEventListener('click', openFlow)
+			document.getElementById('flowStartToc')?.addEventListener('click', openFlow)
+			document.getElementById('flowExitBtn')?.addEventListener('click', closeFlow)
+			flowBackBtn?.addEventListener('click', () => {
+				const previous = flowHistory.pop()
+				if (previous != null) showFlow(previous)
+			})
+			flowNextBtn?.addEventListener('click', () => {
+				if (flowIndex >= FLOW_ORDER.length - 1) return
+				flowHistory.push(flowIndex)
+				showFlow(flowIndex + 1)
+			})
+			flowHotspotToggle?.addEventListener('click', () => {
+				const visible = flowOverlay.classList.toggle('show-hotspots')
+				flowHotspotToggle.textContent = visible ? 'Hide hotspots' : 'Show hotspots'
+			})
+
+			document.addEventListener('keydown', (event) => {
+				if (flowOverlay.hidden) return
+				if (event.key === 'Escape') closeFlow()
+				if (event.key === 'ArrowRight') {
+					flowNextBtn?.click()
+				}
+				if (event.key === 'ArrowLeft') {
+					flowBackBtn?.click()
+				}
+			})
+
+			window.addEventListener('resize', () => {
+				fitScreens()
+				fitFlow()
+			})
+			fitScreens()
+			document.fonts?.ready.then(() => {
+				fitScreens()
+				fitFlow()
+			})
+		</script>
+	</body>
+</html>

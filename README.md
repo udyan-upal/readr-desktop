@@ -38,6 +38,15 @@ pnpm test        # Vitest (main process: db, library, router, API, TTS)
 pnpm test:e2e    # Playwright _electron smoke test (builds first)
 ```
 
+## Design
+
+`design/mockup.html` is a static, to-scale board of every screen and state: home, library,
+delete confirmation, reader, selection annotations, note composer, both side panels, playback,
+voice menu, scanned pages, and all three themes. It also has a **Play flow** mode that steps
+through the same screens with clickable hotspots, so the flow can be checked without a backend
+or build step. The board also includes a palette/type sheet, a component sheet, and a short
+design audit.
+
 ## Build a macOS app
 
 ```sh
