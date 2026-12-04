@@ -1,7 +1,15 @@
 {
 	"$schema": "./node_modules/@biomejs/biome/configuration_schema.json",
 	"files": {
-		"includes": ["**", "!**/out", "!**/dist", "!**/node_modules", "!**/test-results", "!design"]
+		"includes": [
+			"**",
+			"!**/out",
+			"!**/dist",
+			"!**/node_modules",
+			"!**/test-results",
+			"!design",
+			"!.claude"
+		]
 	},
 	"formatter": {
 		"enabled": true,
