@@ -7,7 +7,8 @@ import { fileURLToPath } from 'node:url'
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const source = path.join(root, 'node_modules/electron/dist/Electron.app')
 const cacheRoot = path.join(root, 'node_modules/.cache/readr-electron')
-const target = path.join(cacheRoot, 'Electron.app')
+// The folder name drives the Dock tooltip on macOS; keep it readr.app.
+const target = path.join(cacheRoot, 'readr.app')
 const executable = path.join(target, 'Contents/MacOS/Electron')
 const icon = path.join(root, 'build/icon.icns')
 const plist = path.join(target, 'Contents/Info.plist')
