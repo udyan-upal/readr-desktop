@@ -516,6 +516,12 @@ button {
 	transform: scale(1.15);
 	box-shadow: 0 0 0 2px var(--accent-s);
 }
+/* Applied to the selection being annotated: clicking it removes the annotation. */
+.annotation-color.is-active {
+	border-color: var(--surface);
+	box-shadow: 0 0 0 2px var(--accent);
+	transform: scale(1.1);
+}
 .annotation-color:disabled {
 	opacity: 0.5;
 	cursor: default;
@@ -547,9 +553,21 @@ button {
 	background: var(--surface-2);
 	color: var(--text-1);
 }
+.annotation-tool-btn.is-active {
+	background: var(--soft);
+	color: var(--ink);
+	box-shadow: inset 0 0 0 1px var(--accent);
+}
 .annotation-tool-btn:disabled {
 	opacity: 0.5;
 	cursor: default;
+}
+.annotation-remove {
+	color: var(--danger);
+}
+.annotation-remove:hover:not(:disabled) {
+	background: var(--danger-soft);
+	color: var(--danger);
 }
 .annotation-error {
 	font-size: 11px;

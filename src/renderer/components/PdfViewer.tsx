@@ -20,6 +20,7 @@ import {
 	useState,
 } from 'react'
 import { FaBookOpen, FaCommentDots, FaNotesMedical, FaStrikethrough } from 'react-icons/fa'
+import { FiTrash2 } from 'react-icons/fi'
 
 // pdf.js outline node shape (narrow subset we need).
 interface RawOutlineItem {
@@ -97,6 +98,7 @@ interface CanvasSize {
 }
 
 const EMPTY_WORDS: Word[] = []
+const EMPTY_ANNOTATIONS: PdfAnnotation[] = []
 const SCALE = 1.4
 const PAGE_GAP = 18
 const RENDER_AHEAD = 2
@@ -362,6 +364,15 @@ export default function PdfViewer({
 
 	// Selection annotation state
 	const [selectionDraft, setSelectionDraft] = useState<SelectionDraft | null>(null)
+	const overlappingAnnotations = useMemo(() => {
+		if (!selectionDraft) return EMPTY_ANNOTATIONS
+		return (annotations ?? []).filter(
+			(annotation) =>
+				annotation.pageNumber === selectionDraft.pageNumber &&
+				annotation.startWord <= selectionDraft.endWord &&
+				annotation.endWord >= selectionDraft.startWord,
+		)
+	}, [annotations, selectionDraft])
 	const [annotationEditor, setAnnotationEditor] = useState<AnnotationEditor | null>(null)
 	const [annotationText, setAnnotationText] = useState('')
 	const [annotationError, setAnnotationError] = useState<string | null>(null)
@@ -634,9 +645,52 @@ export default function PdfViewer({
 		}
 	}, [captureSelection, dismissMeaning])
 
+	const removeSelectionAnnotations = useCallback(async () => {
+		if (!onAnnotationDelete) return
+		const targets = overlappingAnnotations.filter((annotation) => annotation.type !== 'comment')
+		if (targets.length === 0) return
+		setSavingAnnotation(true)
+		setAnnotationError(null)
+		try {
+			await Promise.all(targets.map((annotation) => onAnnotationDelete(annotation.id)))
+			setSelectionDraft(null)
+			window.getSelection()?.removeAllRanges()
+		} catch (err) {
+			setAnnotationError(err instanceof Error ? err.message : 'Could not remove the annotation.')
+		} finally {
+			setSavingAnnotation(false)
+		}
+	}, [onAnnotationDelete, overlappingAnnotations])
+
 	const submitAnnotation = useCallback(
 		async (type: 'highlight' | 'strikethrough', color: string | null) => {
-			if (!selectionDraft || !onAnnotationCreate) return
+			if (!selectionDraft) return
+
+			// The same colour, or Strike on a struck range, removes the annotation.
+			const matching = overlappingAnnotations.filter(
+				(annotation) =>
+					annotation.type === type &&
+					(type === 'strikethrough' || (annotation.color ?? DEFAULT_HIGHLIGHT) === color),
+			)
+			if (matching.length > 0) {
+				if (!onAnnotationDelete) return
+				setSavingAnnotation(true)
+				setAnnotationError(null)
+				try {
+					await Promise.all(matching.map((annotation) => onAnnotationDelete(annotation.id)))
+					setSelectionDraft(null)
+					window.getSelection()?.removeAllRanges()
+				} catch (err) {
+					setAnnotationError(
+						err instanceof Error ? err.message : 'Could not remove the annotation.',
+					)
+				} finally {
+					setSavingAnnotation(false)
+				}
+				return
+			}
+
+			if (!onAnnotationCreate) return
 			setSavingAnnotation(true)
 			setAnnotationError(null)
 			try {
@@ -657,7 +711,7 @@ export default function PdfViewer({
 				setSavingAnnotation(false)
 			}
 		},
-		[selectionDraft, onAnnotationCreate],
+		[selectionDraft, onAnnotationCreate, onAnnotationDelete, overlappingAnnotations],
 	)
 
 	const openCommentForSelection = useCallback(() => {
@@ -1237,6 +1291,18 @@ export default function PdfViewer({
 			}
 		: undefined
 
+	const activeHighlightColors = new Set(
+		overlappingAnnotations
+			.filter((annotation) => annotation.type === 'highlight')
+			.map((annotation) => annotation.color ?? DEFAULT_HIGHLIGHT),
+	)
+	const selectionStruck = overlappingAnnotations.some(
+		(annotation) => annotation.type === 'strikethrough',
+	)
+	const removableAnnotations = overlappingAnnotations.filter(
+		(annotation) => annotation.type !== 'comment',
+	)
+
 	return (
 		<div className="flex flex-col h-full">
 			<div className="reader-pagebar">
@@ -1538,23 +1604,30 @@ export default function PdfViewer({
 					onMouseDown={(event) => event.preventDefault()}
 				>
 					<span className="annotation-tool-label">Highlight</span>
-					{HIGHLIGHT_COLORS.map((color) => (
-						<button
-							key={color.value}
-							type="button"
-							className="annotation-color"
-							style={{ background: color.value }}
-							title={`Highlight in ${color.label}`}
-							aria-label={`Highlight in ${color.label}`}
-							disabled={savingAnnotation}
-							onClick={() => void submitAnnotation('highlight', color.value)}
-						/>
-					))}
+					{HIGHLIGHT_COLORS.map((color) => {
+						const active = activeHighlightColors.has(color.value)
+						return (
+							<button
+								key={color.value}
+								type="button"
+								className={`annotation-color${active ? ' is-active' : ''}`}
+								style={{ background: color.value }}
+								title={active ? `Remove ${color.label} highlight` : `Highlight in ${color.label}`}
+								aria-label={
+									active ? `Remove ${color.label} highlight` : `Highlight in ${color.label}`
+								}
+								aria-pressed={active}
+								disabled={savingAnnotation}
+								onClick={() => void submitAnnotation('highlight', color.value)}
+							/>
+						)
+					})}
 					<span className="annotation-sep" aria-hidden="true" />
 					<button
 						type="button"
-						className="annotation-tool-btn"
-						title="Strike through"
+						className={`annotation-tool-btn${selectionStruck ? ' is-active' : ''}`}
+						title={selectionStruck ? 'Remove strikethrough' : 'Strike through'}
+						aria-pressed={selectionStruck}
 						disabled={savingAnnotation}
 						onClick={() => void submitAnnotation('strikethrough', null)}
 					>
@@ -1583,6 +1656,20 @@ export default function PdfViewer({
 						>
 							<FaBookOpen size={11} /> Means
 						</button>
+					)}
+					{removableAnnotations.length > 0 && (
+						<>
+							<span className="annotation-sep" aria-hidden="true" />
+							<button
+								type="button"
+								className="annotation-tool-btn annotation-remove"
+								title="Remove annotation under selection"
+								disabled={savingAnnotation}
+								onClick={() => void removeSelectionAnnotations()}
+							>
+								<FiTrash2 size={11} /> Remove
+							</button>
+						</>
 					)}
 					{annotationError && !annotationEditor && (
 						<span className="annotation-error">{annotationError}</span>

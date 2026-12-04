@@ -93,6 +93,26 @@ test('upload → render → notes and annotations survive relaunch', async () =>
 	await page.locator('.annotation-color').first().click()
 	await expect(page.locator('.pdf-annotation-highlight').first()).toBeVisible()
 
+	// Re-selecting the annotated range marks its colour active; clicking it removes
+	// the highlight, so the same gesture undoes the annotation.
+	await selectPdfText(page, 12)
+	await expect(page.locator('.annotation-color.is-active')).toHaveCount(1)
+	await page.locator('.annotation-color.is-active').click()
+	await expect(page.locator('.pdf-annotation-highlight')).toHaveCount(0)
+
+	// Strike behaves as a toggle too.
+	await selectPdfText(page, 24)
+	await page.locator('.annotation-toolbar').getByTitle('Strike through').click()
+	await expect(page.locator('.pdf-annotation-strikethrough').first()).toBeVisible()
+	await selectPdfText(page, 24)
+	await page.locator('.annotation-toolbar').getByTitle('Remove strikethrough').click()
+	await expect(page.locator('.pdf-annotation-strikethrough')).toHaveCount(0)
+
+	// Put the highlight back for the persistence checks below.
+	await selectPdfText(page, 12)
+	await page.locator('.annotation-color').first().click()
+	await expect(page.locator('.pdf-annotation-highlight').first()).toBeVisible()
+
 	// Select text again and attach a comment annotation.
 	await selectPdfText(page, 24)
 	await page.locator('.annotation-toolbar').getByTitle('Add note').click()
