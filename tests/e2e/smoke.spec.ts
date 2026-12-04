@@ -127,7 +127,7 @@ test('upload → render → notes and annotations survive relaunch', async () =>
 	await expect(page.locator('.pdf-annotation-marker')).toHaveCount(0)
 
 	// Deleting from the library removes the row and the bytes on disk.
-	await page.getByTitle('Back to home').click()
+	await page.getByTitle('Back to library').click()
 	await expect(page.getByText('fixture.pdf')).toBeVisible()
 	await page.getByRole('button', { name: 'Delete fixture.pdf' }).click()
 	await page.getByRole('dialog').getByRole('button', { name: 'Delete' }).click()

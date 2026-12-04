@@ -158,6 +158,16 @@ button {
 	display: block;
 	flex-shrink: 0;
 }
+.doc-title {
+	min-width: 0;
+	overflow: hidden;
+	color: var(--text-1);
+	font-size: 13px;
+	font-weight: 600;
+	letter-spacing: 0.005em;
+	white-space: nowrap;
+	text-overflow: ellipsis;
+}
 .btn-primary {
 	display: inline-flex;
 	align-items: center;

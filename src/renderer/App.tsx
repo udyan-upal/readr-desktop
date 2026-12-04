@@ -1125,17 +1125,19 @@ export default function Home() {
 					flexShrink: 0,
 				}}
 			>
-				{/* Left: brand, then navigation */}
-				<div style={{ display: 'flex', alignItems: 'center', gap: 8, minWidth: 0 }}>
-					<BrandLockup height={42} />
-					<span
-						aria-hidden="true"
-						style={{ width: 1, height: 20, background: 'var(--border)', margin: '0 4px' }}
-					/>
-					<button type="button" className="btn-pill" onClick={handleBackHome} title="Back to home">
+				{/* Left: back to the library, then the current document */}
+				<div style={{ display: 'flex', alignItems: 'center', gap: 8, minWidth: 0, flex: 1 }}>
+					<button
+						type="button"
+						className="btn-pill icon-only"
+						onClick={handleBackHome}
+						aria-label="Back to library"
+						title="Back to library"
+						style={{ marginLeft: -6 }}
+					>
 						<svg
-							width="14"
-							height="14"
+							width="16"
+							height="16"
 							viewBox="0 0 24 24"
 							fill="none"
 							stroke="currentColor"
@@ -1144,10 +1146,12 @@ export default function Home() {
 							strokeLinejoin="round"
 							aria-hidden="true"
 						>
-							<path d="M19 12H5M11 18l-6-6 6-6" />
+							<path d="M15 18l-6-6 6-6" />
 						</svg>
-						Home
 					</button>
+					<span className="doc-title" title={file.name}>
+						{file.name.replace(/\.pdf$/i, '')}
+					</span>
 					{outline.length > 0 && !outlineOpen && (
 						<button
 							type="button"
@@ -1279,44 +1283,6 @@ export default function Home() {
 					)}
 
 					<ThemeToggle compact />
-
-					<button type="button" className="btn-pill" onClick={handleBackHome}>
-						<svg
-							width="14"
-							height="14"
-							viewBox="0 0 24 24"
-							fill="none"
-							stroke="currentColor"
-							strokeWidth="2.2"
-							strokeLinecap="round"
-							strokeLinejoin="round"
-							aria-hidden="true"
-						>
-							<path d="M12 5v14M5 12h14" />
-						</svg>
-						New PDF
-					</button>
-					<button
-						type="button"
-						className="btn-pill"
-						onClick={() => void handleOpenNative()}
-						title="Open a PDF from your Mac"
-					>
-						<svg
-							width="14"
-							height="14"
-							viewBox="0 0 24 24"
-							fill="none"
-							stroke="currentColor"
-							strokeWidth="2.1"
-							strokeLinecap="round"
-							strokeLinejoin="round"
-							aria-hidden="true"
-						>
-							<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z" />
-						</svg>
-						Open PDF…
-					</button>
 				</div>
 			</header>
 			<div className="reader-progress-track" aria-hidden="true">
