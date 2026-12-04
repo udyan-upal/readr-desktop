@@ -176,6 +176,15 @@ test('means explains a selection and saves it as a note', async () => {
 	await expect(card).toHaveCount(0)
 	await expect(page.locator('.pdf-annotation-marker')).toHaveCount(1)
 
+	// Hovering the noted text shows the note without clicking the margin marker.
+	const noted = await page.locator('.pdf-annotation-comment').first().boundingBox()
+	if (!noted) throw new Error('noted text has no box')
+	await page.mouse.move(noted.x + noted.width / 2, noted.y + noted.height / 2)
+	const hoverCard = page.locator('.annotation-hover-card')
+	await expect(hoverCard).toContainText('A fast reddish animal.')
+	await page.mouse.move(2, 2)
+	await expect(hoverCard).toHaveCount(0)
+
 	await page.getByRole('button', { name: 'Toggle annotations' }).click()
 	await expect(page.getByText('A fast reddish animal.')).toBeVisible()
 

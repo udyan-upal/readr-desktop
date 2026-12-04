@@ -448,6 +448,28 @@ button {
 .pdf-annotation-marker.is-flash {
 	animation: note-flash 0.45s ease 3;
 }
+.annotation-hover-card {
+	background: var(--surface);
+	border: 1px solid var(--border);
+	border-radius: 12px;
+	box-shadow: var(--shadow-lg);
+	padding: 10px 12px;
+	pointer-events: none;
+	z-index: 90;
+	animation: annotationToolbarIn 0.12s ease-out;
+}
+.annotation-hover-text {
+	margin: 4px 0 0;
+	font-size: 13.5px;
+	line-height: 1.5;
+	color: var(--text-1);
+	white-space: pre-wrap;
+	overflow-wrap: anywhere;
+	display: -webkit-box;
+	-webkit-line-clamp: 8;
+	-webkit-box-orient: vertical;
+	overflow: hidden;
+}
 
 /* Selection toolbar */
 .annotation-toolbar {

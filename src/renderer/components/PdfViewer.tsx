@@ -10,7 +10,15 @@ import type {
 } from '@shared/types'
 // Bundled by Vite so the worker is served from the app origin (no CDN).
 import pdfWorkerUrl from 'pdfjs-dist/build/pdf.worker.min.mjs?url'
-import { type CSSProperties, useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import {
+	type CSSProperties,
+	type MouseEvent as ReactMouseEvent,
+	useCallback,
+	useEffect,
+	useMemo,
+	useRef,
+	useState,
+} from 'react'
 import { FaBookOpen, FaCommentDots, FaNotesMedical, FaStrikethrough } from 'react-icons/fa'
 
 // pdf.js outline node shape (narrow subset we need).
@@ -201,6 +209,30 @@ function buildAnnotationRects(words: Word[], start: number, end: number): RectBo
 	}))
 }
 
+interface HoveredNote {
+	id: string
+	comment: string
+	style: CSSProperties
+}
+
+const HOVER_CARD_WIDTH = 280
+
+/** Places the note hover card under a word rect (viewport coords), or above it near the bottom. */
+function hoverCardStyleFor(
+	left: number,
+	top: number,
+	bottom: number,
+	width: number,
+): CSSProperties {
+	const cardWidth = Math.min(HOVER_CARD_WIDTH, window.innerWidth - 24)
+	const x = clamp(left + width / 2 - cardWidth / 2, 12, window.innerWidth - cardWidth - 12)
+	const estimatedHeight = 120
+	if (bottom + 8 + estimatedHeight <= window.innerHeight) {
+		return { position: 'fixed', top: bottom + 8, left: x, width: cardWidth }
+	}
+	return { position: 'fixed', bottom: window.innerHeight - top + 8, left: x, width: cardWidth }
+}
+
 function popoverStyleFor(centerLeft: number, top: number, bottom: number): CSSProperties {
 	const width = 300
 	const estimatedHeight = 240
@@ -341,6 +373,53 @@ export default function PdfViewer({
 	const [meaningCard, setMeaningCard] = useState<MeaningCard | null>(null)
 	const [meaningPopoverStyle, setMeaningPopoverStyle] = useState<CSSProperties>({})
 	const meaningRequestRef = useRef(0)
+
+	// Hovered note annotation: shows its note text without clicking the margin marker
+	const [hoveredNote, setHoveredNote] = useState<HoveredNote | null>(null)
+
+	const updateHoveredNote = useCallback(
+		(event: ReactMouseEvent<HTMLDivElement>, page: number) => {
+			if (event.buttons !== 0 || selectionDraft || annotationEditor || meaningCard) {
+				setHoveredNote((current) => (current ? null : current))
+				return
+			}
+			const bounds = event.currentTarget.getBoundingClientRect()
+			const x = event.clientX - bounds.left
+			const y = event.clientY - bounds.top
+			let next: HoveredNote | null = null
+			for (const { annotation, rects } of annotationItemsByPage[page] ?? []) {
+				const comment = annotation.comment?.trim()
+				if (annotation.type !== 'comment' || !comment) continue
+				const rect = rects.find((r) => x >= r.x && x <= r.x + r.w && y >= r.y && y <= r.y + r.h)
+				if (!rect) continue
+				next = {
+					id: annotation.id,
+					comment,
+					style: hoverCardStyleFor(
+						bounds.left + rect.x,
+						bounds.top + rect.y,
+						bounds.top + rect.y + rect.h,
+						rect.w,
+					),
+				}
+				break
+			}
+			setHoveredNote((current) => (current?.id === next?.id ? current : next))
+		},
+		[annotationItemsByPage, selectionDraft, annotationEditor, meaningCard],
+	)
+
+	// A scroll or window blur moves the text away from the card, so drop it.
+	useEffect(() => {
+		if (!hoveredNote) return
+		const clear = () => setHoveredNote(null)
+		window.addEventListener('scroll', clear, true)
+		window.addEventListener('blur', clear)
+		return () => {
+			window.removeEventListener('scroll', clear, true)
+			window.removeEventListener('blur', clear)
+		}
+	}, [hoveredNote])
 
 	/** Closes the meaning card and drops any in-flight response. */
 	const dismissMeaning = useCallback(() => {
@@ -1259,6 +1338,8 @@ export default function PdfViewer({
 							>
 								<div
 									className="relative shadow-lg rounded"
+									onMouseMove={(event) => updateHoveredNote(event, p)}
+									onMouseLeave={() => setHoveredNote(null)}
 									style={{
 										width: size?.cssW,
 										height: size?.cssH,
@@ -1611,6 +1692,13 @@ export default function PdfViewer({
 							{savingAnnotation ? 'Saving...' : 'Save as note'}
 						</button>
 					</div>
+				</div>
+			)}
+
+			{hoveredNote && (
+				<div className="annotation-hover-card" role="tooltip" style={hoveredNote.style}>
+					<div className="note-editor-header">Note</div>
+					<p className="annotation-hover-text">{hoveredNote.comment}</p>
 				</div>
 			)}
 
