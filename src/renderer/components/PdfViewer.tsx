@@ -131,6 +131,12 @@ interface SelectionDraft {
 	bottom: number
 }
 
+/** Character offsets of each measured word inside the page's text layer. */
+interface PageWordAnchors {
+	baseByNode: Map<Text, number>
+	ranges: Array<{ start: number; end: number }>
+}
+
 type AnnotationEditor =
 	| { mode: 'create'; draft: SelectionDraft }
 	| { mode: 'edit'; annotation: PdfAnnotation }
@@ -284,6 +290,7 @@ export default function PdfViewer({
 	const renderingRef = useRef<Set<number>>(new Set())
 	const renderCancelsRef = useRef<Map<number, { cancelled: boolean }>>(new Map())
 	const wordsRef = useRef<Record<number, Word[]>>({})
+	const wordAnchorsRef = useRef<Record<number, PageWordAnchors>>({})
 	const lastScrolledRef = useRef(-1)
 	const reportedPageRef = useRef(0)
 	const sentPageRef = useRef(0)
@@ -563,30 +570,37 @@ export default function PdfViewer({
 
 		const pageNumber = Number(pageEl.dataset.page)
 		const words = wordsRef.current[pageNumber]
-		if (!words?.length) {
+		const anchors = wordAnchorsRef.current[pageNumber]
+		if (!words?.length || !anchors?.baseByNode.size) {
 			setSelectionDraft(null)
 			return
 		}
 
-		const pageRect = pageEl.getBoundingClientRect()
+		// Map the selection to character offsets inside the text layer, then to
+		// words. Rect intersection is unreliable on pdf.js spans — a single word's
+		// rect can touch words on other lines and widen a saved annotation.
+		const startBase =
+			range.startContainer.nodeType === Node.TEXT_NODE
+				? anchors.baseByNode.get(range.startContainer as Text)
+				: undefined
+		const endBase =
+			range.endContainer.nodeType === Node.TEXT_NODE
+				? anchors.baseByNode.get(range.endContainer as Text)
+				: undefined
+		if (startBase == null || endBase == null) {
+			setSelectionDraft(null)
+			return
+		}
+
+		const from = Math.min(startBase + range.startOffset, endBase + range.endOffset)
+		const to = Math.max(startBase + range.startOffset, endBase + range.endOffset)
 		let start = Number.POSITIVE_INFINITY
 		let end = -1
-		for (const rect of Array.from(range.getClientRects())) {
-			if (rect.width < 1 || rect.height < 1) continue
-			const left = rect.left - pageRect.left
-			const top = rect.top - pageRect.top
-			const right = rect.right - pageRect.left
-			const bottom = rect.bottom - pageRect.top
-
-			for (let i = 0; i < words.length; i++) {
-				const word = words[i]
-				if (word.x == null || word.y == null || word.w == null || word.h == null) continue
-				const intersects =
-					word.x < right && word.x + word.w > left && word.y < bottom && word.y + word.h > top
-				if (!intersects) continue
-				if (i < start) start = i
-				if (i > end) end = i
-			}
+		for (let i = 0; i < anchors.ranges.length; i++) {
+			const word = anchors.ranges[i]
+			if (word.end <= from || word.start >= to) continue
+			if (i < start) start = i
+			if (i > end) end = i
 		}
 
 		if (end < 0) {
@@ -931,11 +945,16 @@ export default function PdfViewer({
 			const containerRect = tlContainer.getBoundingClientRect()
 			const spans = tlContainer.querySelectorAll<HTMLSpanElement>('span')
 			const words: Word[] = []
+			const anchors: PageWordAnchors = { baseByNode: new Map(), ranges: [] }
+			let offsetBase = 0
 
 			for (const span of spans) {
 				const node = span.firstChild
 				if (!node || node.nodeType !== Node.TEXT_NODE) continue
 				const text = node.textContent ?? ''
+				anchors.baseByNode.set(node as Text, offsetBase)
+				const spanBase = offsetBase
+				offsetBase += text.length
 				if (!text.trim()) continue
 
 				let i = 0
@@ -960,6 +979,7 @@ export default function PdfViewer({
 						w: rect.width,
 						h: rect.height,
 					})
+					anchors.ranges.push({ start: spanBase + start, end: spanBase + end })
 				}
 			}
 
@@ -971,6 +991,7 @@ export default function PdfViewer({
 			}
 
 			wordsRef.current = { ...wordsRef.current, [pageNumber]: words }
+			wordAnchorsRef.current = { ...wordAnchorsRef.current, [pageNumber]: anchors }
 			setWordsByPage(wordsRef.current)
 			renderedRef.current.add(pageNumber)
 			setRendered((prev) => ({ ...prev, [pageNumber]: true }))
@@ -1103,6 +1124,7 @@ export default function PdfViewer({
 			setWordsByPage({})
 			setRendered({})
 			wordsRef.current = {}
+			wordAnchorsRef.current = {}
 			renderedRef.current.clear()
 			renderingRef.current.clear()
 			pageElsRef.current.clear()

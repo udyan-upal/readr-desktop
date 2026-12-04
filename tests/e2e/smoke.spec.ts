@@ -40,7 +40,10 @@ async function launch(): Promise<ElectronApplication> {
 }
 
 /** Drags across the first `chars` characters of the pdf.js text layer. */
-async function selectPdfText(page: Page, chars: number): Promise<void> {
+async function selectPdfText(
+	page: Page,
+	chars: number,
+): Promise<{ left: number; top: number; width: number; height: number }> {
 	const box = await page.evaluate((count) => {
 		const span = document.querySelector<HTMLSpanElement>('.pdf-textlayer span')
 		const node = span?.firstChild
@@ -51,13 +54,22 @@ async function selectPdfText(page: Page, chars: number): Promise<void> {
 		range.setStart(node, 0)
 		range.setEnd(node, Math.min(count, node.textContent?.length ?? 0))
 		const rect = range.getBoundingClientRect()
-		return { x1: rect.left + 1, x2: rect.right - 1, y: rect.top + rect.height / 2 }
+		return {
+			x1: rect.left + 1,
+			x2: rect.right - 1,
+			y: rect.top + rect.height / 2,
+			left: rect.left,
+			top: rect.top,
+			width: rect.width,
+			height: rect.height,
+		}
 	}, chars)
 
 	await page.mouse.move(box.x1, box.y)
 	await page.mouse.down()
 	await page.mouse.move(box.x2, box.y, { steps: 6 })
 	await page.mouse.up()
+	return { left: box.left, top: box.top, width: box.width, height: box.height }
 }
 
 test('upload → render → notes and annotations survive relaunch', async () => {
@@ -234,12 +246,18 @@ test('means explains a selection and saves it as a note', async () => {
 	await expect(card).toHaveCount(0)
 
 	// Save the explanation as a note anchored to the same selection.
-	await selectPdfText(page, 15)
+	const selected = await selectPdfText(page, 15)
 	await page.locator('.annotation-toolbar').getByTitle('Explain meaning').click()
 	await expect(card).toContainText('A fast reddish animal.')
 	await card.getByRole('button', { name: 'Save as note' }).click()
 	await expect(card).toHaveCount(0)
 	await expect(page.locator('.pdf-annotation-marker')).toHaveCount(1)
+
+	// The note highlight covers the selected words, not the whole line.
+	const noteBox = await page.locator('.pdf-annotation-comment').first().boundingBox()
+	if (!noteBox) throw new Error('saved note has no box')
+	expect(noteBox.width).toBeLessThanOrEqual(selected.width + 12)
+	expect(noteBox.height).toBeLessThanOrEqual(selected.height + 12)
 
 	// Hovering the noted text shows the note without clicking the margin marker.
 	const noted = await page.locator('.pdf-annotation-comment').first().boundingBox()
