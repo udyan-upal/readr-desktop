@@ -558,6 +558,32 @@ export default function Home() {
 		}
 	}, [pageData, voice, rate, tts])
 
+	const handleReadFromSelection = useCallback(
+		(pageNumber: number, startWord: number, words: Word[]) => {
+			const text = words
+				.slice(startWord)
+				.map((w) => w.text)
+				.join(' ')
+				.trim()
+			if (!text) return
+
+			restoreWordIndexRef.current = 0
+			pendingAutoPageRef.current = null
+			const pageText: PageText = {
+				pageNumber,
+				text: words.map((w) => w.text).join(' '),
+				words,
+			}
+			setPageCache((prev) => ({ ...prev, [pageNumber]: pageText }))
+			if (pageNumber !== currentPage) {
+				setCurrentPage(pageNumber)
+				setPageData(pageText)
+			}
+			void tts.play({ text, voice, rate, words, startWordIndex: startWord })
+		},
+		[currentPage, rate, tts, voice],
+	)
+
 	const handleRateChange = useCallback(
 		(nextRate: string) => {
 			setRate(nextRate)
@@ -1421,6 +1447,7 @@ export default function Home() {
 						onAnnotationUpdate={currentPdfPath ? handleUpdateAnnotation : undefined}
 						onAnnotationDelete={currentPdfPath ? handleDeleteAnnotation : undefined}
 						onExplainSelection={currentPdfPath ? handleExplainSelection : undefined}
+						onReadFrom={handleReadFromSelection}
 					/>
 				</div>
 				{notesOpen && currentPdfPath && (

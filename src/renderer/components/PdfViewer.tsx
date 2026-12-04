@@ -19,7 +19,13 @@ import {
 	useRef,
 	useState,
 } from 'react'
-import { FaBookOpen, FaCommentDots, FaNotesMedical, FaStrikethrough } from 'react-icons/fa'
+import {
+	FaBookOpen,
+	FaCommentDots,
+	FaNotesMedical,
+	FaStrikethrough,
+	FaVolumeUp,
+} from 'react-icons/fa'
 import { FiCheck, FiLoader, FiTrash2, FiX } from 'react-icons/fi'
 
 // pdf.js outline node shape (narrow subset we need).
@@ -90,6 +96,8 @@ interface Props {
 	onAnnotationDelete?: (annotationId: string) => Promise<void>
 	/** Explains a short selection (word or phrase) with optional surrounding context. */
 	onExplainSelection?: (text: string, context: string) => Promise<DefineResponse>
+	/** Starts narration at the first word of the selection. */
+	onReadFrom?: (pageNumber: number, startWord: number, words: Word[]) => void
 }
 
 interface CanvasSize {
@@ -276,6 +284,7 @@ export default function PdfViewer({
 	onAnnotationUpdate,
 	onAnnotationDelete,
 	onExplainSelection,
+	onReadFrom,
 }: Props) {
 	const [numPages, setNumPages] = useState(0)
 	const [loading, setLoading] = useState(false)
@@ -739,6 +748,15 @@ export default function PdfViewer({
 		setSelectionDraft(null)
 		window.setTimeout(() => annotationTextareaRef.current?.focus(), 50)
 	}, [selectionDraft])
+
+	const readFromSelection = useCallback(() => {
+		if (!selectionDraft || !onReadFrom) return
+		const words = wordsByPage[selectionDraft.pageNumber]
+		if (!words?.length) return
+		onReadFrom(selectionDraft.pageNumber, selectionDraft.startWord, words)
+		setSelectionDraft(null)
+		window.getSelection()?.removeAllRanges()
+	}, [selectionDraft, onReadFrom, wordsByPage])
 
 	const openMeaningForSelection = useCallback(async () => {
 		if (!selectionDraft || !onExplainSelection) return
@@ -1687,6 +1705,18 @@ export default function PdfViewer({
 							onClick={() => void openMeaningForSelection()}
 						>
 							<FaBookOpen size={11} /> Means
+						</button>
+					)}
+					{onReadFrom && (
+						<button
+							type="button"
+							className="annotation-tool-btn"
+							title="Read aloud from here"
+							aria-label="Read aloud from here"
+							disabled={savingAnnotation}
+							onClick={readFromSelection}
+						>
+							<FaVolumeUp size={11} /> Read
 						</button>
 					)}
 					{removableAnnotations.length > 0 && (

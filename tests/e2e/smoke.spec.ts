@@ -106,6 +106,7 @@ test('upload → render → notes and annotations survive relaunch', async () =>
 	// Select text, then highlight it.
 	await selectPdfText(page, 12)
 	await expect(page.locator('.annotation-toolbar')).toBeVisible()
+	await expect(page.locator('.annotation-toolbar').getByTitle('Read aloud from here')).toBeVisible()
 	await page.locator('.annotation-color').first().click()
 	await expect(page.locator('.pdf-annotation-highlight').first()).toBeVisible()
 
