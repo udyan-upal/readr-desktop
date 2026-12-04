@@ -68,6 +68,10 @@ test('upload → render → notes and annotations survive relaunch', async () =>
 		if (message.type() === 'error') consoleErrors.push(message.text())
 	})
 
+	// The dev binary is Electron.app; the app menu must still carry the product name.
+	expect(await app.evaluate(({ app: electronApp }) => electronApp.getName())).toBe('readr')
+	expect(await app.evaluate(({ Menu }) => Menu.getApplicationMenu()?.items[0]?.label)).toBe('readr')
+
 	await expect(page.getByText('Drop a PDF here')).toBeVisible()
 
 	await page.locator('input[type=file]').setInputFiles(pdfPath)

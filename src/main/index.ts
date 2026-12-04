@@ -1,7 +1,7 @@
 import fs from 'node:fs/promises'
 import path from 'node:path'
 import type { OpenPdfPayload } from '@shared/types'
-import { app, BrowserWindow, dialog, ipcMain, shell } from 'electron'
+import { app, BrowserWindow, dialog, ipcMain, nativeImage, shell } from 'electron'
 import { installMenu } from './menu'
 import { resolveDataDir, resolveDefineBinary, resolveLibraryDir } from './paths'
 import { installProtocolHandler, registerPrivilegedScheme } from './protocol'
@@ -11,6 +11,8 @@ import { createDefineRunner } from './services/define'
 import { loadWindowState, saveWindowState, type WindowState } from './window-state'
 
 registerPrivilegedScheme()
+// The dev binary is Electron.app, so name the process before the app menu is built.
+app.setName('readr')
 
 let mainWindow: BrowserWindow | null = null
 let pendingPdfPath: string | null = null
@@ -55,6 +57,12 @@ function start(): void {
 	})
 
 	app.whenReady().then(() => {
+		// Packaged builds get their icon from the bundle; in dev the Dock would show Electron's.
+		if (process.platform === 'darwin' && !app.isPackaged) {
+			const icon = nativeImage.createFromPath(path.join(app.getAppPath(), 'build/icon.png'))
+			if (!icon.isEmpty()) app.dock?.setIcon(icon)
+		}
+
 		installProtocolHandler(router)
 		installMenu({
 			openPdf: () => {
