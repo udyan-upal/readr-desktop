@@ -1,4 +1,6 @@
 import type {
+	DefineResponse,
+	DefineSource,
 	NewAnnotation,
 	OutlineItem,
 	PageText,
@@ -9,7 +11,7 @@ import type {
 // Bundled by Vite so the worker is served from the app origin (no CDN).
 import pdfWorkerUrl from 'pdfjs-dist/build/pdf.worker.min.mjs?url'
 import { type CSSProperties, useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { FaCommentDots, FaNotesMedical, FaStrikethrough } from 'react-icons/fa'
+import { FaBookOpen, FaCommentDots, FaNotesMedical, FaStrikethrough } from 'react-icons/fa'
 
 // pdf.js outline node shape (narrow subset we need).
 interface RawOutlineItem {
@@ -77,6 +79,8 @@ interface Props {
 	onAnnotationCreate?: (annotation: NewAnnotation) => Promise<void>
 	onAnnotationUpdate?: (annotationId: string, comment: string) => Promise<void>
 	onAnnotationDelete?: (annotationId: string) => Promise<void>
+	/** Explains a short selection (word or phrase) with optional surrounding context. */
+	onExplainSelection?: (text: string, context: string) => Promise<DefineResponse>
 }
 
 interface CanvasSize {
@@ -120,6 +124,38 @@ interface SelectionDraft {
 type AnnotationEditor =
 	| { mode: 'create'; draft: SelectionDraft }
 	| { mode: 'edit'; annotation: PdfAnnotation }
+
+interface MeaningCard {
+	draft: SelectionDraft
+	status: 'loading' | 'ready' | 'error'
+	meaning: string | null
+	source: DefineSource
+	error: string | null
+}
+
+const MAX_MEANING_TEXT = 300
+const MAX_MEANING_CONTEXT = 600
+const MEANING_CONTEXT_WORDS = 30
+
+const MEANING_SOURCE_LABELS: Record<DefineSource, string> = {
+	'apple-intelligence': 'Apple Intelligence',
+	dictionary: 'Dictionary',
+	none: '',
+}
+
+/** Words around a selection, so the explanation can use the sentence it sits in. */
+function selectionContext(words: Word[] | undefined, start: number, end: number): string {
+	if (!words?.length) return ''
+	const from = Math.max(0, start - MEANING_CONTEXT_WORDS)
+	const to = Math.min(words.length - 1, end + MEANING_CONTEXT_WORDS)
+	return words
+		.slice(from, to + 1)
+		.map((word) => word.text)
+		.join(' ')
+		.replace(/\s+/g, ' ')
+		.trim()
+		.slice(0, MAX_MEANING_CONTEXT)
+}
 
 function clamp(value: number, min: number, max: number): number {
 	return Math.max(min, Math.min(value, max))
@@ -199,6 +235,7 @@ export default function PdfViewer({
 	onAnnotationCreate,
 	onAnnotationUpdate,
 	onAnnotationDelete,
+	onExplainSelection,
 }: Props) {
 	const [numPages, setNumPages] = useState(0)
 	const [loading, setLoading] = useState(false)
@@ -299,6 +336,17 @@ export default function PdfViewer({
 	const [savingAnnotation, setSavingAnnotation] = useState(false)
 	const [annotationPopoverStyle, setAnnotationPopoverStyle] = useState<CSSProperties>({})
 	const annotationTextareaRef = useRef<HTMLTextAreaElement>(null)
+
+	// Meaning card state
+	const [meaningCard, setMeaningCard] = useState<MeaningCard | null>(null)
+	const [meaningPopoverStyle, setMeaningPopoverStyle] = useState<CSSProperties>({})
+	const meaningRequestRef = useRef(0)
+
+	/** Closes the meaning card and drops any in-flight response. */
+	const dismissMeaning = useCallback(() => {
+		meaningRequestRef.current += 1
+		setMeaningCard(null)
+	}, [])
 
 	useEffect(() => {
 		setEditingLine(null)
@@ -484,11 +532,14 @@ export default function PdfViewer({
 		}
 		const onMouseDown = (event: MouseEvent) => {
 			const target = event.target instanceof Element ? event.target : null
+			if (!target?.closest('.meaning-popover')) dismissMeaning()
 			if (target?.closest('.annotation-toolbar, .note-editor-popover')) return
 			setSelectionDraft(null)
 		}
 		const onKeyDown = (event: KeyboardEvent) => {
 			if (event.key !== 'Escape') return
+			dismissMeaning()
+			window.getSelection()?.removeAllRanges()
 			setSelectionDraft(null)
 			setAnnotationEditor(null)
 			setAnnotationText('')
@@ -502,7 +553,7 @@ export default function PdfViewer({
 			document.removeEventListener('mousedown', onMouseDown)
 			document.removeEventListener('keydown', onKeyDown)
 		}
-	}, [captureSelection])
+	}, [captureSelection, dismissMeaning])
 
 	const submitAnnotation = useCallback(
 		async (type: 'highlight' | 'strikethrough', color: string | null) => {
@@ -541,6 +592,66 @@ export default function PdfViewer({
 		setSelectionDraft(null)
 		window.setTimeout(() => annotationTextareaRef.current?.focus(), 50)
 	}, [selectionDraft])
+
+	const openMeaningForSelection = useCallback(async () => {
+		if (!selectionDraft || !onExplainSelection) return
+		const draft = selectionDraft
+		const requestId = meaningRequestRef.current + 1
+		meaningRequestRef.current = requestId
+		setMeaningCard({ draft, status: 'loading', meaning: null, source: 'none', error: null })
+		setMeaningPopoverStyle(popoverStyleFor(draft.left, draft.top, draft.bottom))
+		setSelectionDraft(null)
+		const context = selectionContext(
+			wordsRef.current[draft.pageNumber],
+			draft.startWord,
+			draft.endWord,
+		)
+		try {
+			const result = await onExplainSelection(draft.text, context)
+			if (meaningRequestRef.current !== requestId) return
+			setMeaningCard({
+				draft,
+				status: 'ready',
+				meaning: result.meaning,
+				source: result.source,
+				error: null,
+			})
+		} catch (err) {
+			if (meaningRequestRef.current !== requestId) return
+			setMeaningCard({
+				draft,
+				status: 'error',
+				meaning: null,
+				source: 'none',
+				error: err instanceof Error ? err.message : 'Could not explain the selection.',
+			})
+		}
+	}, [selectionDraft, onExplainSelection])
+
+	const saveMeaningAsNote = useCallback(async () => {
+		if (!meaningCard?.meaning || !onAnnotationCreate) return
+		const { draft, meaning } = meaningCard
+		setSavingAnnotation(true)
+		setMeaningCard((card) => (card ? { ...card, error: null } : card))
+		try {
+			await onAnnotationCreate({
+				pageNumber: draft.pageNumber,
+				startWord: draft.startWord,
+				endWord: draft.endWord,
+				type: 'comment',
+				color: DEFAULT_HIGHLIGHT,
+				text: draft.text,
+				comment: meaning,
+			})
+			dismissMeaning()
+			window.getSelection()?.removeAllRanges()
+		} catch (err) {
+			const message = err instanceof Error ? err.message : 'Could not save the note.'
+			setMeaningCard((card) => (card ? { ...card, error: message } : card))
+		} finally {
+			setSavingAnnotation(false)
+		}
+	}, [meaningCard, onAnnotationCreate, dismissMeaning])
 
 	const openAnnotationEditor = useCallback(
 		(annotation: PdfAnnotation, event: React.MouseEvent<HTMLButtonElement>) => {
@@ -607,7 +718,8 @@ export default function PdfViewer({
 		setAnnotationEditor(null)
 		setAnnotationText('')
 		setAnnotationError(null)
-	}, [currentPage])
+		dismissMeaning()
+	}, [currentPage, dismissMeaning])
 
 	// Reveal an annotation picked from the side panel.
 	useEffect(() => {
@@ -1376,6 +1488,21 @@ export default function PdfViewer({
 					>
 						<FaCommentDots size={11} /> Note
 					</button>
+					{onExplainSelection && (
+						<button
+							type="button"
+							className="annotation-tool-btn"
+							title={
+								selectionDraft.text.length > MAX_MEANING_TEXT
+									? 'Select a shorter phrase to explain'
+									: 'Explain meaning'
+							}
+							disabled={savingAnnotation || selectionDraft.text.length > MAX_MEANING_TEXT}
+							onClick={() => void openMeaningForSelection()}
+						>
+							<FaBookOpen size={11} /> Means
+						</button>
+					)}
 					{annotationError && !annotationEditor && (
 						<span className="annotation-error">{annotationError}</span>
 					)}
@@ -1436,6 +1563,54 @@ export default function PdfViewer({
 						</button>
 					</div>
 					<div className="note-editor-hint">⌘↵ to save · Esc to cancel</div>
+				</div>
+			)}
+
+			{meaningCard && (
+				<div
+					className="note-editor-popover meaning-popover"
+					style={meaningPopoverStyle}
+					role="dialog"
+					aria-label="Meaning"
+					onMouseDown={(event) => event.stopPropagation()}
+				>
+					<div className="note-editor-header">Means</div>
+					<div className="meaning-term" title={meaningCard.draft.text}>
+						{meaningCard.draft.text}
+					</div>
+					{meaningCard.status === 'loading' && (
+						<div className="meaning-loading">Looking it up…</div>
+					)}
+					{meaningCard.status === 'ready' && (
+						<p className="meaning-text">{meaningCard.meaning ?? 'No explanation found.'}</p>
+					)}
+					{meaningCard.status === 'ready' && meaningCard.meaning && (
+						<div className="meaning-source">{MEANING_SOURCE_LABELS[meaningCard.source]}</div>
+					)}
+					{meaningCard.error && <div className="note-editor-error">{meaningCard.error}</div>}
+					<div className="note-editor-actions">
+						<button
+							type="button"
+							className="note-btn note-btn-cancel"
+							onClick={dismissMeaning}
+							disabled={savingAnnotation}
+						>
+							Close
+						</button>
+						<button
+							type="button"
+							className="note-btn note-btn-save"
+							onClick={() => void saveMeaningAsNote()}
+							disabled={
+								savingAnnotation ||
+								meaningCard.status !== 'ready' ||
+								!meaningCard.meaning ||
+								!onAnnotationCreate
+							}
+						>
+							{savingAnnotation ? 'Saving...' : 'Save as note'}
+						</button>
+					</div>
 				</div>
 			)}
 

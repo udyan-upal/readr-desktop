@@ -3,10 +3,11 @@ import path from 'node:path'
 import type { OpenPdfPayload } from '@shared/types'
 import { app, BrowserWindow, dialog, ipcMain, shell } from 'electron'
 import { installMenu } from './menu'
-import { resolveDataDir, resolveLibraryDir } from './paths'
+import { resolveDataDir, resolveDefineBinary, resolveLibraryDir } from './paths'
 import { installProtocolHandler, registerPrivilegedScheme } from './protocol'
 import { createRouter } from './router'
 import { openDatabase } from './services/db'
+import { createDefineRunner } from './services/define'
 import { loadWindowState, saveWindowState, type WindowState } from './window-state'
 
 registerPrivilegedScheme()
@@ -29,7 +30,7 @@ function start(): void {
 
 	const libraryDir = resolveLibraryDir(dataDir)
 	const db = openDatabase(dataDir)
-	const ctx = { db, libraryDir }
+	const ctx = { db, libraryDir, define: createDefineRunner(resolveDefineBinary()) }
 
 	const router = createRouter({
 		ctx,

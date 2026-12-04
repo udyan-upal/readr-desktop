@@ -6,17 +6,18 @@ the human workflow. This file is the agent-specific delta.
 
 ## Commands
 
-| Task            | Command                                                                                            |
-| --------------- | -------------------------------------------------------------------------------------------------- |
-| Install         | `pnpm install` (runs `electron-builder install-app-deps`; `node-gyp` is a dev dep on purpose)      |
-| Dev app         | `pnpm dev` — window loads `readr://app/`; Vite on `localhost:5173` only serves renderer assets/HMR |
-| Typecheck       | `pnpm typecheck` (= `tsc -b`, not `tsc --noEmit`)                                                  |
-| Lint / fix      | `pnpm lint` / `pnpm lint:fix`                                                                      |
-| Unit tests      | `pnpm test`                                                                                        |
-| One test file   | `pnpm test tests/main/db.test.ts`                                                                  |
-| One test        | `pnpm test tests/main/db.test.ts -t "cascades"`                                                    |
-| E2E             | `pnpm test:e2e` (builds first; uses a temp `READR_DATA_DIR`)                                       |
-| Build / package | `pnpm build` / `pnpm dist:mac` (unsigned, arm64 + x64)                                             |
+| Task            | Command                                                                                                                      |
+| --------------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| Install         | `pnpm install` (runs `electron-builder install-app-deps`; `node-gyp` is a dev dep on purpose)                                |
+| Dev app         | `pnpm dev` — window loads `readr://app/`; Vite on `localhost:5173` only serves renderer assets/HMR                           |
+| Typecheck       | `pnpm typecheck` (= `tsc -b`, not `tsc --noEmit`)                                                                            |
+| Lint / fix      | `pnpm lint` / `pnpm lint:fix`                                                                                                |
+| Unit tests      | `pnpm test`                                                                                                                  |
+| One test file   | `pnpm test tests/main/db.test.ts`                                                                                            |
+| One test        | `pnpm test tests/main/db.test.ts -t "cascades"`                                                                              |
+| E2E             | `pnpm test:e2e` (builds first; uses a temp `READR_DATA_DIR`)                                                                 |
+| Build / package | `pnpm build` / `pnpm dist:mac` (unsigned, arm64 + x64)                                                                       |
+| Native helper   | `pnpm build:native` — builds `native/build/readr-define` (universal, needs Xcode CLT); `dev`/`build`/`dist:mac` run it first |
 
 - Keep `pnpm test` as `ELECTRON_RUN_AS_NODE=1 electron ... vitest`; it runs tests under Electron's
   Node so native modules match the shipped runtime. Don't swap in bare `npx vitest`.
@@ -31,7 +32,7 @@ the human workflow. This file is the agent-specific delta.
   proxied from the router to Vite. Never make the window load the Vite URL.
 - **New API route:** add a handler in `src/main/api/*` and register method + path in `API_ROUTES`
   (`router.ts`). Handlers are `(req: Request, ctx: ApiContext) => Promise<Response>`, where `ctx`
-  is `{ db, libraryDir }`.
+  is `{ db, libraryDir, define? }` (`define` is the injectable native meaning runner).
 - **PDFs:** bytes live in `<dataDir>/library/`, metadata/sessions/notes in SQLite. Never concatenate
   file paths — use `services/library.ts` (`isValidPdfPath`, `resolvePdfFile`, `writePdf`,
   `deletePdfFile`). Keys must match `^\d+-[A-Za-z0-9._-]+\.pdf$` and stay inside `library/`.
@@ -46,6 +47,12 @@ the human workflow. This file is the agent-specific delta.
 - **No renderer network calls.** TTS is the only outbound request and runs in main
   (`src/main/api/tts.ts`). CSP is built in `router.ts` with `connect-src 'self'`. The pdf.js worker
   is bundled via `?url`; never reintroduce the CDN worker.
+- **Native meaning helper.** `POST /api/define` (`src/main/api/define.ts`) runs
+  `native/readr-define/main.swift` via `execFile` (JSON on stdin/stdout, 15 s timeout). It uses
+  on-device Apple Foundation Models when available, else Dictionary Services. The binary is built
+  by `scripts/build-define.mjs` into `native/build/` (git-ignored) and shipped through
+  `extraResources` as `Resources/bin/readr-define`; `READR_DEFINE_BIN` overrides the path (e2e uses
+  a fake script). Keep it out of the asar and keep the preload bridge unchanged.
 - **Preload is the only bridge** (`src/preload/index.ts`, sandboxed). Keep it limited to opening a
   PDF and receiving PDFs opened from the menu/Finder.
 - `?raw` and `?url` imports are resolved by Vite, not Node. Don't replace them with runtime `fs`
@@ -65,8 +72,9 @@ the human workflow. This file is the agent-specific delta.
   `electron-builder.yml`; don't remove either.
 - Dev port 5173 is intentionally pinned (`strictPort`, HMR host/port) because the page origin is
   `readr://app`. Changing it breaks HMR.
-- Out of scope by design: accounts/auth, AI, sync, browser extension, import from web,
-  Windows/Linux. Treat these as non-goals, not missing features.
+- Out of scope by design: accounts/auth, cloud AI, sync, browser extension, import from web,
+  Windows/Linux. Treat these as non-goals, not missing features. On-device Apple Foundation Models for short selection explanations ("Means") is
+  the one allowed exception; never add cloud or network AI.
 - Native macOS paths (menu Open PDF, Finder `open-file`, window-state restore) have no automated
   coverage; if you change them, test manually and note it.
 - `origin` fetches over HTTPS but pushes over SSH because the `gh` OAuth token lacks `workflow`

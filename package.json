@@ -26,8 +26,9 @@
 	],
 	"main": "out/main/index.js",
 	"scripts": {
-		"dev": "electron-vite dev",
-		"build": "electron-vite build",
+		"dev": "node scripts/build-define.mjs && electron-vite dev",
+		"build": "node scripts/build-define.mjs && electron-vite build",
+		"build:native": "node scripts/build-define.mjs",
 		"start": "electron-vite preview",
 		"typecheck": "tsc -b",
 		"lint": "biome check .",
@@ -35,7 +36,7 @@
 		"test": "ELECTRON_RUN_AS_NODE=1 electron ./node_modules/vitest/vitest.mjs run",
 		"test:watch": "ELECTRON_RUN_AS_NODE=1 electron ./node_modules/vitest/vitest.mjs",
 		"test:e2e": "electron-vite build && playwright test",
-		"dist:mac": "electron-vite build && electron-builder --mac",
+		"dist:mac": "node scripts/build-define.mjs && electron-vite build && electron-builder --mac",
 		"postinstall": "electron-builder install-app-deps"
 	},
 	"dependencies": {

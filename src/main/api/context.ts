@@ -1,8 +1,11 @@
 import type { Db } from '../services/db'
+import type { DefineRunner } from '../services/define'
 
 export interface ApiContext {
 	db: Db
 	libraryDir: string
+	/** Native meaning lookup. Absent in tests unless injected; `/api/define` then returns 503. */
+	define?: DefineRunner
 }
 
 export type ApiHandler = (req: Request, ctx: ApiContext) => Promise<Response>

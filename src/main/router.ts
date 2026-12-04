@@ -7,6 +7,7 @@ import {
 	updateAnnotation,
 } from './api/annotations'
 import type { ApiContext, ApiHandler } from './api/context'
+import { explainSelection } from './api/define'
 import { listPdfs } from './api/list-pdfs'
 import { createNote, deleteNote, listNotes, updateNote } from './api/notes'
 import { deletePdf, getPdf } from './api/pdf'
@@ -39,6 +40,7 @@ const API_ROUTES: Route[] = [
 	{ method: 'DELETE', path: '/api/annotations', handler: deleteAnnotation },
 	{ method: 'POST', path: '/api/tts', handler: synthesize },
 	{ method: 'GET', path: '/api/voices', handler: getVoices },
+	{ method: 'POST', path: '/api/define', handler: explainSelection },
 ]
 
 const CONTENT_TYPES: Record<string, string> = {

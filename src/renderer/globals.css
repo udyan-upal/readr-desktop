@@ -539,6 +539,38 @@ button {
 	width: 300px;
 	max-width: calc(100vw - 24px);
 }
+.meaning-popover {
+	width: 300px;
+	max-width: calc(100vw - 24px);
+}
+.meaning-term {
+	font-size: 12px;
+	font-weight: 600;
+	color: var(--text-2);
+	margin-bottom: 6px;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+.meaning-text {
+	margin: 0;
+	font-size: 13.5px;
+	line-height: 1.5;
+	color: var(--text-1);
+}
+.meaning-loading {
+	font-size: 13px;
+	color: var(--text-3);
+	animation: pulse 1.2s ease-in-out infinite;
+}
+.meaning-source {
+	margin-top: 6px;
+	font-size: 10px;
+	font-weight: 700;
+	letter-spacing: 0.08em;
+	text-transform: uppercase;
+	color: var(--text-3);
+}
 
 /* Annotation panel items */
 .annotation-type-dot {

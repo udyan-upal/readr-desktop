@@ -1,6 +1,7 @@
 node_modules/
 out/
 dist/
+native/build/
 .DS_Store
 *.log
 test-results/

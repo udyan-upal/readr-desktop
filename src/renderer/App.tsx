@@ -1,5 +1,6 @@
 import type {
 	AnnotationType,
+	DefineResponse,
 	NewAnnotation,
 	OpenPdfPayload,
 	OutlineItem,
@@ -799,6 +800,19 @@ export default function Home() {
 		setAllAnnotations((prev) => prev.filter((a) => a.id !== annotationId))
 	}, [])
 
+	const handleExplainSelection = useCallback(
+		async (text: string, context: string): Promise<DefineResponse> => {
+			const res = await fetch('/api/define', {
+				method: 'POST',
+				headers: { 'Content-Type': 'application/json' },
+				body: JSON.stringify({ text, context }),
+			})
+			if (!res.ok) throw new Error(await readApiError(res, 'Could not explain the selection'))
+			return (await res.json()) as DefineResponse
+		},
+		[],
+	)
+
 	const handleConfirmDeleteAnnotation = useCallback(async () => {
 		if (!pendingAnnotationDelete) return
 		setDeletingAnnotation(true)
@@ -1332,6 +1346,7 @@ export default function Home() {
 						onAnnotationCreate={currentPdfPath ? handleCreateAnnotation : undefined}
 						onAnnotationUpdate={currentPdfPath ? handleUpdateAnnotation : undefined}
 						onAnnotationDelete={currentPdfPath ? handleDeleteAnnotation : undefined}
+						onExplainSelection={currentPdfPath ? handleExplainSelection : undefined}
 					/>
 				</div>
 				{notesOpen && currentPdfPath && (

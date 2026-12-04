@@ -15,3 +15,13 @@ export function resolveDataDir(): string {
 export function resolveLibraryDir(dataDir: string): string {
 	return path.join(dataDir, LIBRARY_DIRNAME)
 }
+
+export const DEFINE_BIN_ENV = 'READR_DEFINE_BIN'
+
+/** Native meaning helper: `READR_DEFINE_BIN`, the packaged resource, or the dev build output. */
+export function resolveDefineBinary(): string {
+	const override = process.env[DEFINE_BIN_ENV]
+	if (override?.trim()) return path.resolve(override)
+	if (app.isPackaged) return path.join(process.resourcesPath, 'bin', 'readr-define')
+	return path.join(app.getAppPath(), 'native', 'build', 'readr-define')
+}

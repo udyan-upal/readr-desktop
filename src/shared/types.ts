@@ -115,3 +115,12 @@ export interface ReadingSessionRow {
 	rate: string | null
 	updated_at: string
 }
+
+/** Where a selection explanation came from. */
+export type DefineSource = 'apple-intelligence' | 'dictionary' | 'none'
+
+/** `POST /api/define` response. */
+export interface DefineResponse {
+	meaning: string | null
+	source: DefineSource
+}

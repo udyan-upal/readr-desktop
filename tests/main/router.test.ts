@@ -107,6 +107,18 @@ describe('router api dispatch', () => {
 		expect((await handle(request('/api/health', { method: 'POST' }))).status).toBe(405)
 	})
 
+	it('routes POST /api/define and reports 503 without a helper', async () => {
+		const res = await handle(
+			request('/api/define', {
+				method: 'POST',
+				headers: { 'content-type': 'application/json' },
+				body: JSON.stringify({ text: 'word' }),
+			}),
+		)
+		expect(res.status).toBe(503)
+		expect((await handle(request('/api/define'))).status).toBe(405)
+	})
+
 	it('streams a stored pdf body through the protocol handler', async () => {
 		const stored = await writePdf(libraryDir, PDF_BYTES, 'stream-test.pdf')
 		db.prepare('INSERT INTO pdfs (path, name, size, created_at) VALUES (?, ?, ?, ?)').run(

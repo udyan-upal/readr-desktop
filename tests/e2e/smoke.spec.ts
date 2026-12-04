@@ -12,11 +12,19 @@ import { writeFixturePdf } from './fixture'
 
 let dataDir: string
 let pdfPath: string
+let defineBin: string
 
 test.beforeAll(() => {
 	dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'readr-desktop-e2e-'))
 	pdfPath = path.join(dataDir, 'fixture.pdf')
 	writeFixturePdf(pdfPath)
+	// Fake native helper: the real one needs Swift and Apple Intelligence, CI has neither for sure.
+	defineBin = path.join(dataDir, 'fake-define.sh')
+	fs.writeFileSync(
+		defineBin,
+		`#!/bin/sh\ncat > /dev/null\nprintf '%s\\n' '{"meaning":"A fast reddish animal.","source":"dictionary"}'\n`,
+		{ mode: 0o755 },
+	)
 })
 
 test.afterAll(() => {
@@ -27,7 +35,7 @@ async function launch(): Promise<ElectronApplication> {
 	return electron.launch({
 		// Separate userData keeps e2e from colliding with a running `pnpm dev` instance.
 		args: ['.', `--user-data-dir=${path.join(dataDir, 'user-data')}`],
-		env: { ...process.env, READR_DATA_DIR: dataDir },
+		env: { ...process.env, READR_DATA_DIR: dataDir, READR_DEFINE_BIN: defineBin },
 	})
 }
 
@@ -137,4 +145,48 @@ test('upload → render → notes and annotations survive relaunch', async () =>
 
 	const libraryDir = path.join(dataDir, 'library')
 	expect(fs.readdirSync(libraryDir).filter((name) => name.endsWith('.pdf'))).toEqual([])
+})
+
+test('means explains a selection and saves it as a note', async () => {
+	const app = await launch()
+	const page = await app.firstWindow()
+	const consoleErrors: string[] = []
+	page.on('console', (message) => {
+		if (message.type() === 'error') consoleErrors.push(message.text())
+	})
+
+	await expect(page.getByText('Drop a PDF here')).toBeVisible()
+	await page.locator('input[type=file]').setInputFiles(pdfPath)
+	await expect(page.locator('.pdf-textlayer span').first()).toHaveText(/quick/)
+
+	// The card shows the helper's explanation and source; Escape dismisses it.
+	await selectPdfText(page, 15)
+	await page.locator('.annotation-toolbar').getByTitle('Explain meaning').click()
+	const card = page.locator('.meaning-popover')
+	await expect(card).toContainText('A fast reddish animal.')
+	await expect(card).toContainText('Dictionary')
+	await page.keyboard.press('Escape')
+	await expect(card).toHaveCount(0)
+
+	// Save the explanation as a note anchored to the same selection.
+	await selectPdfText(page, 15)
+	await page.locator('.annotation-toolbar').getByTitle('Explain meaning').click()
+	await expect(card).toContainText('A fast reddish animal.')
+	await card.getByRole('button', { name: 'Save as note' }).click()
+	await expect(card).toHaveCount(0)
+	await expect(page.locator('.pdf-annotation-marker')).toHaveCount(1)
+
+	await page.getByRole('button', { name: 'Toggle annotations' }).click()
+	await expect(page.getByText('A fast reddish animal.')).toBeVisible()
+
+	const externalResources = await page.evaluate(() =>
+		performance
+			.getEntriesByType('resource')
+			.map((entry) => entry.name)
+			.filter((name) => !name.startsWith('readr://app/')),
+	)
+	expect(externalResources).toEqual([])
+	expect(consoleErrors).toEqual([])
+
+	await app.close()
 })
