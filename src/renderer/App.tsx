@@ -14,7 +14,6 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { FaHighlighter, FaNotesMedical } from 'react-icons/fa'
 import AnnotationsPanel from '@/components/AnnotationsPanel'
 import BookmarksMenu from '@/components/BookmarksMenu'
-import { BrandLockup } from '@/components/BrandLockup'
 import { ConfirmDialog } from '@/components/ConfirmDialog'
 import NotesPanel from '@/components/NotesPanel'
 import PdfOutline from '@/components/PdfOutline'
@@ -923,12 +922,9 @@ export default function Home() {
 						height: 59,
 						display: 'flex',
 						alignItems: 'center',
-						justifyContent: 'space-between',
+						justifyContent: 'flex-end',
 					}}
 				>
-					<div style={{ display: 'flex', alignItems: 'center', gap: 9 }}>
-						<BrandLockup height={45} />
-					</div>
 					<div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
 						<ThemeToggle compact />
 						<button
