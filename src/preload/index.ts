@@ -2,9 +2,18 @@ import { contextBridge, ipcRenderer } from 'electron'
 import type { OpenPdfPayload } from '../shared/types'
 
 type PdfListener = (payload: OpenPdfPayload) => void
+type FullscreenListener = (fullscreen: boolean) => void
 
 const listeners = new Set<PdfListener>()
 const pending: OpenPdfPayload[] = []
+
+const fullscreenListeners = new Set<FullscreenListener>()
+let fullscreenState: boolean | null = null
+
+ipcRenderer.on('window:fullscreen', (_event, fullscreen: boolean) => {
+	fullscreenState = fullscreen
+	for (const listener of fullscreenListeners) listener(fullscreen)
+})
 
 // The main process may deliver a PDF (menu / Finder) before React mounts, so
 // hold the latest payload until a listener arrives.
@@ -29,6 +38,13 @@ const api = {
 			if (payload) callback(payload)
 		}
 		return () => listeners.delete(callback)
+	},
+
+	/** Fires when the window enters or leaves macOS fullscreen. */
+	onFullscreenChange: (callback: FullscreenListener): (() => void) => {
+		fullscreenListeners.add(callback)
+		if (fullscreenState !== null) callback(fullscreenState)
+		return () => fullscreenListeners.delete(callback)
 	},
 
 	platform: process.platform,

@@ -168,6 +168,18 @@ button {
 	white-space: nowrap;
 	text-overflow: ellipsis;
 }
+/* The window has no native title bar; the app header is the drag surface. */
+.app-titlebar {
+	-webkit-app-region: drag;
+	user-select: none;
+}
+.app-titlebar button,
+.app-titlebar a,
+.app-titlebar input,
+.app-titlebar select,
+.app-titlebar textarea {
+	-webkit-app-region: no-drag;
+}
 .btn-primary {
 	display: inline-flex;
 	align-items: center;

@@ -96,6 +96,8 @@ function createWindow(): void {
 		show: false,
 		backgroundColor: '#f5ead8',
 		title: 'readr',
+		titleBarStyle: 'hiddenInset',
+		trafficLightPosition: { x: 18, y: 22 },
 		webPreferences: {
 			preload: path.join(__dirname, '../preload/index.js'),
 			contextIsolation: true,
@@ -105,6 +107,15 @@ function createWindow(): void {
 		},
 	})
 	mainWindow = window
+
+	const sendFullscreenState = () => {
+		if (window.isDestroyed()) return
+		window.webContents.send('window:fullscreen', window.isFullScreen())
+	}
+	// Fullscreen hides the traffic lights, so the renderer drops their reserved space.
+	window.on('enter-full-screen', sendFullscreenState)
+	window.on('leave-full-screen', sendFullscreenState)
+	window.webContents.once('did-finish-load', sendFullscreenState)
 
 	if (windowState.maximized) window.maximize()
 

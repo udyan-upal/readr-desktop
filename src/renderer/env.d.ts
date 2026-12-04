@@ -7,6 +7,7 @@ declare global {
 		readr?: {
 			openPdfDialog: () => Promise<OpenPdfPayload | null>
 			onOpenPdf: (callback: (payload: OpenPdfPayload) => void) => () => void
+			onFullscreenChange: (callback: (fullscreen: boolean) => void) => () => void
 			platform: string
 		}
 	}

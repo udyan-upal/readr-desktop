@@ -146,6 +146,7 @@ export default function Home() {
 	const [currentPdfPath, setCurrentPdfPath] = useState<string | null>(null)
 	const [deletingPath, setDeletingPath] = useState<string | null>(null)
 	const [pendingDelete, setPendingDelete] = useState<SavedPdf | null>(null)
+	const [isFullscreen, setIsFullscreen] = useState(false)
 
 	// Read restore path from URL on mount (e.g. /read/user_xxx%2Ffile.pdf)
 	const [restorePath] = useState<string | null>(() => {
@@ -184,6 +185,10 @@ export default function Home() {
 	const prevIsPlayingRef = useRef(false)
 	const prevEndedCountRef = useRef(0)
 	const pendingResumeRef = useRef<{ page: number; wordIndex: number } | null>(null)
+
+	useEffect(() => {
+		return window.readr?.onFullscreenChange(setIsFullscreen)
+	}, [])
 
 	useEffect(() => {
 		currentPageRef.current = currentPage
@@ -828,10 +833,11 @@ export default function Home() {
 			>
 				{/* Header */}
 				<header
+					className="app-titlebar"
 					style={{
 						borderBottom: '1px solid var(--border)',
 						background: 'var(--bg)',
-						padding: '0 24px',
+						padding: isFullscreen ? '0 24px' : '0 24px 0 92px',
 						height: 59,
 						display: 'flex',
 						alignItems: 'center',
@@ -1113,10 +1119,11 @@ export default function Home() {
 		>
 			{/* Reader header */}
 			<header
+				className="app-titlebar"
 				style={{
 					borderBottom: '1px solid var(--border)',
 					background: 'var(--bg)',
-					padding: '0 20px',
+					padding: isFullscreen ? '0 20px' : '0 20px 0 92px',
 					height: 59,
 					display: 'flex',
 					alignItems: 'center',
