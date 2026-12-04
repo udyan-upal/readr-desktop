@@ -20,7 +20,7 @@ import {
 	useState,
 } from 'react'
 import { FaBookOpen, FaCommentDots, FaNotesMedical, FaStrikethrough } from 'react-icons/fa'
-import { FiTrash2 } from 'react-icons/fi'
+import { FiCheck, FiLoader, FiTrash2, FiX } from 'react-icons/fi'
 
 // pdf.js outline node shape (narrow subset we need).
 interface RawOutlineItem {
@@ -1547,26 +1547,36 @@ export default function PdfViewer({
 													<div className="note-editor-actions">
 														{editingNoteId && (
 															<button
-																className="note-btn note-btn-delete"
+																className="note-btn note-btn-delete note-btn-icon"
 																onClick={() => void handleDeleteNote()}
 																disabled={isSavingNote}
+																title="Delete note"
+																aria-label="Delete note"
 															>
-																Delete
+																<FiTrash2 size={13} />
 															</button>
 														)}
 														<button
-															className="note-btn note-btn-cancel"
+															className="note-btn note-btn-cancel note-btn-icon"
 															onClick={cancelNote}
 															disabled={isSavingNote}
+															title="Cancel"
+															aria-label="Cancel"
 														>
-															Cancel
+															<FiX size={14} />
 														</button>
 														<button
-															className="note-btn note-btn-save"
+															className="note-btn note-btn-save note-btn-icon"
 															onClick={() => void handleSaveNote()}
 															disabled={!noteText.trim() || isSavingNote}
+															title={isSavingNote ? 'Saving…' : 'Save'}
+															aria-label={isSavingNote ? 'Saving' : 'Save'}
 														>
-															{isSavingNote ? 'Saving...' : 'Save'}
+															{isSavingNote ? (
+																<FiLoader className="note-btn-spin" size={14} />
+															) : (
+																<FiCheck size={14} />
+															)}
 														</button>
 													</div>
 													<div className="note-editor-hint">⌘↵ to save · Esc to cancel</div>
@@ -1704,30 +1714,40 @@ export default function PdfViewer({
 						{annotationEditor.mode === 'edit' && (
 							<button
 								type="button"
-								className="note-btn note-btn-delete"
+								className="note-btn note-btn-delete note-btn-icon"
 								onClick={() => void deleteEditedAnnotation()}
 								disabled={savingAnnotation}
+								title="Delete annotation"
+								aria-label="Delete annotation"
 							>
-								Delete
+								<FiTrash2 size={13} />
 							</button>
 						)}
 						<button
 							type="button"
-							className="note-btn note-btn-cancel"
+							className="note-btn note-btn-cancel note-btn-icon"
 							onClick={closeAnnotationEditor}
 							disabled={savingAnnotation}
+							title="Cancel"
+							aria-label="Cancel"
 						>
-							Cancel
+							<FiX size={14} />
 						</button>
 						<button
 							type="button"
-							className="note-btn note-btn-save"
+							className="note-btn note-btn-save note-btn-icon"
 							onClick={() => void saveAnnotationComment()}
 							disabled={
 								savingAnnotation || (annotationEditor.mode === 'create' && !annotationText.trim())
 							}
+							title={savingAnnotation ? 'Saving…' : 'Save'}
+							aria-label={savingAnnotation ? 'Saving' : 'Save'}
 						>
-							{savingAnnotation ? 'Saving...' : 'Save'}
+							{savingAnnotation ? (
+								<FiLoader className="note-btn-spin" size={14} />
+							) : (
+								<FiCheck size={14} />
+							)}
 						</button>
 					</div>
 					<div className="note-editor-hint">⌘↵ to save · Esc to cancel</div>

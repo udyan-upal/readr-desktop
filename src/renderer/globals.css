@@ -752,6 +752,17 @@ button {
 	opacity: 0.5;
 	cursor: not-allowed;
 }
+.note-btn-icon {
+	width: 28px;
+	height: 28px;
+	padding: 0;
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+}
+.note-btn-spin {
+	animation: spin 0.9s linear infinite;
+}
 .note-btn-cancel {
 	color: var(--text-2);
 	background: var(--bg);
