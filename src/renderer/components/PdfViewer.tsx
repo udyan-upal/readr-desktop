@@ -111,6 +111,9 @@ const SCALE = 1.4
 const PAGE_GAP = 18
 const RENDER_AHEAD = 2
 const KEEP_BEHIND = 3
+/** A hair of horizontal padding keeps glyph edges inside the read-along trail. */
+const WORD_PAD_X = 2
+const WORD_PAD_Y = 0
 
 const HIGHLIGHT_COLORS = [
 	{ value: '#f5c84c', label: 'yellow' },
@@ -1470,10 +1473,10 @@ export default function PdfViewer({
 														key={i}
 														className={`pdf-word${done ? ' done' : ''}`}
 														style={{
-															left: word.x,
-															top: word.y,
-															width: word.w,
-															height: word.h,
+															left: word.x - WORD_PAD_X,
+															top: word.y - WORD_PAD_Y,
+															width: word.w + WORD_PAD_X * 2,
+															height: word.h + WORD_PAD_Y * 2,
 														}}
 													/>
 												)
@@ -1483,10 +1486,10 @@ export default function PdfViewer({
 												style={
 													highlightVisible && activeWord
 														? {
-																left: activeWord.x,
-																top: activeWord.y,
-																width: activeWord.w,
-																height: activeWord.h,
+																left: (activeWord.x ?? 0) - WORD_PAD_X,
+																top: (activeWord.y ?? 0) - WORD_PAD_Y,
+																width: (activeWord.w ?? 0) + WORD_PAD_X * 2,
+																height: (activeWord.h ?? 0) + WORD_PAD_Y * 2,
 															}
 														: undefined
 												}
