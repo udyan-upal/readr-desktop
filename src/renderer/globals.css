@@ -1515,14 +1515,26 @@ button {
 .reader-pagebar {
 	display: flex;
 	align-items: center;
-	justify-content: space-between;
-	gap: 12px;
-	padding: 8px 16px;
-	border-bottom: 1px solid var(--border);
+	justify-content: flex-end;
+	gap: 6px;
+	padding: 3px 12px;
 	background: var(--bg);
 	color: var(--text-2);
-	font-size: 13px;
+	font-size: 12px;
 	flex-shrink: 0;
+}
+.reader-pagebar .btn-pill {
+	padding: 3px 9px;
+	gap: 4px;
+	font-size: 11.5px;
+}
+.reader-pagebar .reader-page-input {
+	width: 48px;
+	padding: 2px 6px;
+	font-size: 12px;
+}
+.reader-pagebar .reader-page-total {
+	font-size: 11.5px;
 }
 .btn-pill:disabled {
 	opacity: 0.4;
@@ -1569,17 +1581,6 @@ button {
 }
 
 /* ── Reading progress (page based, like the extension top bar) ── */
-.reader-progress-track {
-	height: 3px;
-	background: var(--border-subtle);
-	flex-shrink: 0;
-}
-.reader-progress-fill {
-	height: 100%;
-	border-radius: 0 999px 999px 0;
-	background: var(--accent);
-	transition: width 0.15s linear;
-}
 
 /* ── Continuous page stack ─────────────────────────────── */
 .pdf-pages {

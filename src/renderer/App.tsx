@@ -1424,12 +1424,6 @@ export default function Home() {
 					/>
 				</div>
 			</header>
-			<div className="reader-progress-track" aria-hidden="true">
-				<div
-					className="reader-progress-fill"
-					style={{ width: `${numPages > 0 ? (currentPage / numPages) * 100 : 0}%` }}
-				/>
-			</div>
 
 			<div className="flex-1 min-h-0 flex">
 				{outlineOpen && outline.length > 0 && (
