@@ -106,7 +106,7 @@ function createWindow(): void {
 		backgroundColor: '#f5ead8',
 		title: 'readr',
 		titleBarStyle: 'hiddenInset',
-		trafficLightPosition: { x: 18, y: 22 },
+		trafficLightPosition: { x: 20, y: 22 },
 		webPreferences: {
 			preload: path.join(__dirname, '../preload/index.js'),
 			contextIsolation: true,
