@@ -1,3 +1,4 @@
+import { stripControl } from '@shared/text'
 import type { WordBoundary } from '@shared/types'
 import { MsEdgeTTS, OUTPUT_FORMAT } from 'msedge-tts'
 import { type ApiHandler, jsonError } from './context'
@@ -15,6 +16,7 @@ const HNS_PER_MS = 10_000
 // (common in scanned/old print: "&c.", "R&D", "A < B") makes the document
 // invalid, and the service closes the socket before any audio arrives.
 const SSML_ESCAPES: Record<string, string> = { '&': '&amp;', '<': '&lt;', '>': '&gt;' }
+
 const SSML_ENTITIES: Record<string, string> = {
 	amp: '&',
 	lt: '<',
@@ -24,7 +26,7 @@ const SSML_ENTITIES: Record<string, string> = {
 }
 
 function escapeSsml(text: string): string {
-	return text.replace(/[&<>]/g, (ch) => SSML_ESCAPES[ch])
+	return stripControl(text).replace(/[&<>]/g, (ch) => SSML_ESCAPES[ch])
 }
 
 function unescapeSsml(text: string): string {

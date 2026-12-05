@@ -122,6 +122,15 @@ describe('POST /api/tts', () => {
 		expect(data.boundaries).toEqual([{ text: 'R&D', offsetMs: 1, durationMs: 0.5 }])
 	})
 
+	it('drops control characters that would invalidate the SSML', async () => {
+		const res = await synthesize(
+			ttsRequest({ text: 'con\u0000icts', voice: 'en-US-EmmaNeural', rate: '+0%' }),
+			ctx,
+		)
+		expect(res.status).toBe(200)
+		expect(mock.synthesized).toEqual(['en-US-EmmaNeural:conicts'])
+	})
+
 	it('rejects malformed bodies', async () => {
 		expect((await synthesize(ttsRequest({ voice: 'en-US-EmmaNeural' }), ctx)).status).toBe(400)
 		expect((await synthesize(ttsRequest({ text: 'hi' }), ctx)).status).toBe(400)
