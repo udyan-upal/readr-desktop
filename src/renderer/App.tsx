@@ -10,6 +10,7 @@ import type {
 	PdfNote,
 	Word,
 } from '@shared/types'
+import { startOfRun, wordsToText } from '@shared/words'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { FaHighlighter, FaNotesMedical } from 'react-icons/fa'
 import AnnotationsPanel from '@/components/AnnotationsPanel'
@@ -312,12 +313,10 @@ export default function Home() {
 					Math.min(pendingResumeRef.current.wordIndex, p.words.length - 1),
 				)
 				pendingResumeRef.current = null
-				const text = p.words
-					.slice(wordIndex)
-					.map((w) => w.text)
-					.join(' ')
-					.trim()
-				void tts.play({ text, voice, rate, words: p.words, startWordIndex: wordIndex })
+				// Never start mid-ligature: "e" alone would be read without its "Th".
+				const start = startOfRun(p.words, wordIndex)
+				const text = wordsToText(p.words.slice(start))
+				void tts.play({ text, voice, rate, words: p.words, startWordIndex: start })
 				return
 			}
 

@@ -1,4 +1,5 @@
 import type { Word } from '@shared/types'
+import { startOfRun, wordsToText } from '@shared/words'
 
 export interface TtsChunk {
 	text: string
@@ -16,7 +17,7 @@ const SENTENCE_END = /[.!?]["'”’)\]]*$/
 
 export function buildProgressiveChunks(words: Word[], startIndex = 0): TtsChunk[] {
 	const chunks: TtsChunk[] = []
-	let i = Math.max(0, Math.min(startIndex, Math.max(0, words.length - 1)))
+	let i = startOfRun(words, Math.max(0, Math.min(startIndex, Math.max(0, words.length - 1))))
 	while (i < words.length) {
 		const target = TARGETS[Math.min(chunks.length, TARGETS.length - 1)]
 		let end = i
@@ -33,12 +34,10 @@ export function buildProgressiveChunks(words: Word[], startIndex = 0): TtsChunk[
 
 		if (end < words.length && sentenceEnd >= i) end = sentenceEnd + 1
 		if (end === i) end = i + 1
+		// Never split a repaired ligature run ("Th" + "e") across two clips.
+		while (end < words.length && words[end]?.glue) end++
 
-		const text = words
-			.slice(i, end)
-			.map((w) => w.text)
-			.join(' ')
-			.trim()
+		const text = wordsToText(words.slice(i, end))
 		if (text) chunks.push({ text, wordStart: i, wordEnd: end - 1 })
 		i = end
 	}

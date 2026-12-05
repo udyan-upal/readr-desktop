@@ -1,3 +1,4 @@
+import { hasHole } from '@shared/text'
 import type {
 	DefineResponse,
 	DefineSource,
@@ -8,6 +9,7 @@ import type {
 	PdfNote,
 	Word,
 } from '@shared/types'
+import { startOfRun, wordsToText } from '@shared/words'
 // Bundled by Vite so the worker is served from the app origin (no CDN).
 import pdfWorkerUrl from 'pdfjs-dist/build/pdf.worker.min.mjs?url'
 import {
@@ -27,6 +29,7 @@ import {
 	FaVolumeUp,
 } from 'react-icons/fa'
 import { FiCheck, FiLoader, FiTrash2, FiX } from 'react-icons/fi'
+import { repairPageWords } from '@/lib/repairWords'
 
 // pdf.js outline node shape (narrow subset we need).
 interface RawOutlineItem {
@@ -620,12 +623,18 @@ export default function PdfViewer({
 			return
 		}
 
+		// The DOM selection carries the broken font's code points; use the repaired
+		// words so "Means", notes and annotations get readable text.
+		const selected = hasHole(text)
+			? wordsToText(words.slice(startOfRun(words, start), end + 1))
+			: text
+
 		const bounding = range.getBoundingClientRect()
 		setSelectionDraft({
 			pageNumber,
 			startWord: start,
 			endWord: end,
-			text,
+			text: selected || text,
 			left: clamp(bounding.left + bounding.width / 2, 150, window.innerWidth - 150),
 			top: bounding.top,
 			bottom: bounding.bottom,
@@ -1011,7 +1020,11 @@ export default function PdfViewer({
 				return
 			}
 
-			wordsRef.current = { ...wordsRef.current, [pageNumber]: words }
+			// Broken fonts drop ligature letters; restore them before anything reads the page.
+			const pageWords = await repairPageWords(words)
+			if (token.cancelled) return
+
+			wordsRef.current = { ...wordsRef.current, [pageNumber]: pageWords }
 			wordAnchorsRef.current = { ...wordAnchorsRef.current, [pageNumber]: anchors }
 			setWordsByPage(wordsRef.current)
 			renderedRef.current.add(pageNumber)
@@ -1019,8 +1032,8 @@ export default function PdfViewer({
 
 			const payload: PageText = {
 				pageNumber,
-				text: words.map((w) => w.text).join(' '),
-				words,
+				text: wordsToText(pageWords),
+				words: pageWords,
 			}
 			if (pageNumber === currentPageRef.current) {
 				lastScrolledRef.current = -1

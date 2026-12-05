@@ -1,6 +1,8 @@
 export interface Word {
 	text: string
 	index: number
+	/** No space belongs before this word: it continues a split ligature run ("Th" + "e"). */
+	glue?: boolean
 	offsetMs?: number
 	durationMs?: number
 	// CSS-space canvas coords (optional — absent for scanned/no-position items).
