@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { nextSpeed, speedLabel } from '@/lib/playback'
 import { READER_VOICES } from '@/lib/voices'
+import SonicWaveform from './SonicWaveform'
 
 interface Props {
 	voice: string
@@ -79,30 +80,41 @@ export default function PlayerControls({
 					title={isPlaying ? 'Pause' : 'Play'}
 					aria-label={isPlaying ? 'Pause' : 'Play'}
 				>
-					{isLoading ? (
-						<span className="read-spinner" aria-hidden="true" />
-					) : isPlaying ? (
-						<svg width="13" height="14" viewBox="0 0 13 14" fill="currentColor" aria-hidden="true">
-							<rect x="0" y="0" width="4.5" height="14" rx="1.6" />
-							<rect x="8.5" y="0" width="4.5" height="14" rx="1.6" />
-						</svg>
-					) : (
-						<svg
-							className="read-icon-play"
-							width="15"
-							height="15"
-							viewBox="0 0 24 24"
-							fill="currentColor"
-							aria-hidden="true"
-						>
-							<path d="M8 5.5v13l11-6.5-11-6.5Z" />
-						</svg>
-					)}
+					<span
+						key={isLoading ? 'loading' : isPlaying ? 'pause' : 'play'}
+						className="read-play-icon"
+					>
+						{isLoading ? (
+							<span className="read-spinner" aria-hidden="true" />
+						) : isPlaying ? (
+							<svg
+								width="13"
+								height="14"
+								viewBox="0 0 13 14"
+								fill="currentColor"
+								aria-hidden="true"
+							>
+								<rect x="0" y="0" width="4.5" height="14" rx="1.6" />
+								<rect x="8.5" y="0" width="4.5" height="14" rx="1.6" />
+							</svg>
+						) : (
+							<svg
+								className="read-icon-play"
+								width="15"
+								height="15"
+								viewBox="0 0 24 24"
+								fill="currentColor"
+								aria-hidden="true"
+							>
+								<path d="M8 5.5v13l11-6.5-11-6.5Z" />
+							</svg>
+						)}
+					</span>
 				</button>
 
 				<div className="read-meter">
 					<div className="read-status-row">
-						<span className="read-status">{isPlaying ? 'Reading…' : `${percent}%`}</span>
+						<span className="read-status">{percent}%</span>
 						<span className="read-dot" aria-hidden="true">
 							·
 						</span>
@@ -154,6 +166,7 @@ export default function PlayerControls({
 								</div>
 							)}
 						</div>
+						<SonicWaveform active={isPlaying} />
 					</div>
 				</div>
 

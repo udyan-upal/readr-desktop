@@ -1248,6 +1248,7 @@ button {
 	width: 30px;
 	height: 30px;
 	min-width: 30px;
+	flex-shrink: 0;
 	display: flex;
 	align-items: center;
 	justify-content: center;
@@ -1265,6 +1266,32 @@ button {
 .read-play:disabled {
 	cursor: default;
 	opacity: 0.75;
+}
+.read-play:active:not(:disabled) {
+	transform: scale(0.94);
+}
+.read-play-icon {
+	width: 18px;
+	height: 18px;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	animation: read-icon-pop 0.18s ease-out;
+}
+@keyframes read-icon-pop {
+	from {
+		opacity: 0;
+		transform: scale(0.7) rotate(-10deg);
+	}
+	to {
+		opacity: 1;
+		transform: none;
+	}
+}
+@media (prefers-reduced-motion: reduce) {
+	.read-play-icon {
+		animation: none;
+	}
 }
 .read-icon-play {
 	margin-left: 2px;
@@ -1297,12 +1324,33 @@ button {
 	min-width: 0;
 }
 .read-status {
+	width: 36px;
+	flex-shrink: 0;
 	font-weight: 600;
+	font-variant-numeric: tabular-nums;
 	color: var(--text-2);
+	text-align: right;
 	white-space: nowrap;
 }
 .read-dot {
 	opacity: 0.7;
+}
+
+/* Sonic Waveform strip shown in the player while audio is playing */
+.read-sonic {
+	flex: 1 1 auto;
+	min-width: 80px;
+	height: 26px;
+	display: block;
+	pointer-events: none;
+	-webkit-mask-image:
+		linear-gradient(to right, transparent, #000 7%, #000 93%, transparent),
+		linear-gradient(to bottom, transparent, #000 12%, #000 88%, transparent);
+	-webkit-mask-composite: source-in;
+	mask-image:
+		linear-gradient(to right, transparent, #000 7%, #000 93%, transparent),
+		linear-gradient(to bottom, transparent, #000 12%, #000 88%, transparent);
+	mask-composite: intersect;
 }
 
 .read-voice {
@@ -1409,7 +1457,9 @@ button {
 }
 
 .read-rate {
-	padding: 3px 8px;
+	width: 46px;
+	flex-shrink: 0;
+	padding: 3px 0;
 	border: 1px solid var(--border);
 	border-radius: var(--r-pill);
 	background: transparent;
@@ -1417,6 +1467,8 @@ button {
 	font-family: inherit;
 	font-size: 11px;
 	font-weight: 700;
+	font-variant-numeric: tabular-nums;
+	text-align: center;
 	transition:
 		background 0.14s,
 		border-color 0.14s,
