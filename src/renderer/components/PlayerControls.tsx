@@ -101,9 +101,6 @@ export default function PlayerControls({
 				</button>
 
 				<div className="read-meter">
-					<div className="read-track" aria-hidden="true">
-						<div className="read-track-fill" style={{ width: `${percent}%` }} />
-					</div>
 					<div className="read-status-row">
 						<span className="read-status">{isPlaying ? 'Reading…' : `${percent}%`}</span>
 						<span className="read-dot" aria-hidden="true">
