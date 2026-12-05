@@ -293,6 +293,32 @@ export default function PdfViewer({
 	onReadFrom,
 }: Props) {
 	const [numPages, setNumPages] = useState(0)
+	const [pageDraft, setPageDraft] = useState<string | null>(null)
+	const cancelPageEditRef = useRef(false)
+	const pageInputRef = useRef<HTMLInputElement | null>(null)
+
+	const commitPageDraft = useCallback(
+		(value: string | null) => {
+			setPageDraft(null)
+			if (value === null || value === '') return
+			const parsed = Number.parseInt(value, 10)
+			if (!Number.isFinite(parsed)) return
+			const target = Math.min(Math.max(parsed, 1), numPages || 1)
+			if (target !== currentPage) onPageChange(target)
+		},
+		[currentPage, numPages, onPageChange],
+	)
+
+	// Typing a page number jumps there after a short pause; Enter or blur land sooner.
+	useEffect(() => {
+		if (!pageDraft || !Number.isFinite(Number.parseInt(pageDraft, 10))) return
+		const timer = window.setTimeout(() => {
+			commitPageDraft(pageDraft)
+			// Keep the settled number selected so the next digits replace it.
+			requestAnimationFrame(() => pageInputRef.current?.select())
+		}, 1000)
+		return () => window.clearTimeout(timer)
+	}, [pageDraft, commitPageDraft])
 	const [loading, setLoading] = useState(false)
 	const [sizes, setSizes] = useState<Record<number, CanvasSize>>({})
 	const [wordsByPage, setWordsByPage] = useState<Record<number, Word[]>>({})
@@ -1235,6 +1261,7 @@ export default function PdfViewer({
 		const scrollEl = scrollRef.current
 		const el = pageElsRef.current.get(currentPage)
 		if (!scrollEl || !el) return
+		const previous = reportedPageRef.current
 		reportedPageRef.current = currentPage
 		sentPageRef.current = currentPage
 		suppressReportUntilRef.current = Date.now() + 900
@@ -1245,7 +1272,11 @@ export default function PdfViewer({
 			el.getBoundingClientRect().top -
 			scrollEl.getBoundingClientRect().top -
 			12
-		scrollEl.scrollTo({ top: Math.max(0, top), behavior: 'smooth' })
+		// Long jumps land instantly. A smooth scroll can still be in flight when the
+		// programmatic-scroll window ends, and the page the viewport happens to be on
+		// then would overwrite the page the reader asked for.
+		const distance = Math.abs(currentPage - (previous || currentPage))
+		scrollEl.scrollTo({ top: Math.max(0, top), behavior: distance > 2 ? 'auto' : 'smooth' })
 	}, [currentPage, numPages, sizes])
 
 	// Render the window around the active page and report cached words to the app.
@@ -1386,13 +1417,37 @@ export default function PdfViewer({
 				<div className="reader-page-count">
 					<span>Page</span>
 					<input
-						type="number"
-						min={1}
-						max={numPages || 1}
-						value={currentPage}
-						onChange={(e) => {
-							const n = Number(e.target.value)
-							if (n >= 1 && n <= numPages) onPageChange(n)
+						type="text"
+						inputMode="numeric"
+						pattern="[0-9]*"
+						aria-label="Page number"
+						ref={pageInputRef}
+						value={pageDraft ?? String(currentPage)}
+						onFocus={(event) => {
+							// The field already shows the current page; select it synchronously
+							// so the first keystroke replaces it (a deferred select can land
+							// after typing and swallow digits).
+							cancelPageEditRef.current = false
+							setPageDraft(String(currentPage))
+							event.currentTarget.select()
+						}}
+						onChange={(event) => setPageDraft(event.target.value.replace(/[^0-9]/g, ''))}
+						onKeyDown={(event) => {
+							if (event.key === 'Enter') event.currentTarget.blur()
+							else if (event.key === 'Escape') {
+								cancelPageEditRef.current = true
+								event.currentTarget.blur()
+							}
+						}}
+						onBlur={(event) => {
+							const cancelled = cancelPageEditRef.current
+							cancelPageEditRef.current = false
+							if (cancelled) {
+								setPageDraft(null)
+								return
+							}
+							// Read the field itself: it is exactly what the reader typed.
+							commitPageDraft(event.currentTarget.value)
 						}}
 						className="reader-page-input"
 					/>
