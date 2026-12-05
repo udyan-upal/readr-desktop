@@ -11,6 +11,26 @@ interface Body {
 // Microsoft returns offsets in HNS (100-nanosecond ticks).
 const HNS_PER_MS = 10_000
 
+// msedge-tts pastes the text straight into an SSML document. A bare `&` or `<`
+// (common in scanned/old print: "&c.", "R&D", "A < B") makes the document
+// invalid, and the service closes the socket before any audio arrives.
+const SSML_ESCAPES: Record<string, string> = { '&': '&amp;', '<': '&lt;', '>': '&gt;' }
+const SSML_ENTITIES: Record<string, string> = {
+	amp: '&',
+	lt: '<',
+	gt: '>',
+	quot: '"',
+	apos: "'",
+}
+
+function escapeSsml(text: string): string {
+	return text.replace(/[&<>]/g, (ch) => SSML_ESCAPES[ch])
+}
+
+function unescapeSsml(text: string): string {
+	return text.replace(/&(amp|lt|gt|quot|apos);/g, (_, name: string) => SSML_ENTITIES[name])
+}
+
 /**
  * `POST /api/tts` — synthesizes one short clip with word boundaries.
  * msedge-tts opens a raw WebSocket, so this only runs in the main process.
@@ -42,7 +62,7 @@ export const synthesize: ApiHandler = async (req) => {
 	const audioChunks: Buffer[] = []
 
 	try {
-		const { audioStream, metadataStream } = tts.toStream(text, {
+		const { audioStream, metadataStream } = tts.toStream(escapeSsml(text), {
 			rate: rate ?? '+0%',
 		})
 
@@ -62,7 +82,7 @@ export const synthesize: ApiHandler = async (req) => {
 				for (const m of obj.Metadata) {
 					if (m.Type !== 'WordBoundary') continue
 					boundaries.push({
-						text: m.Data.text?.Text ?? '',
+						text: unescapeSsml(m.Data.text?.Text ?? ''),
 						offsetMs: m.Data.Offset / HNS_PER_MS,
 						durationMs: m.Data.Duration / HNS_PER_MS,
 					})

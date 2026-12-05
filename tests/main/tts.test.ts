@@ -4,6 +4,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 const mock = vi.hoisted(() => ({
 	failVoices: false,
 	synthesized: [] as string[],
+	boundaryText: 'Hello',
 }))
 
 vi.mock('msedge-tts', () => {
@@ -27,7 +28,7 @@ vi.mock('msedge-tts', () => {
 							Metadata: [
 								{
 									Type: 'WordBoundary',
-									Data: { Offset: 10_000, Duration: 5_000, text: { Text: 'Hello' } },
+									Data: { Offset: 10_000, Duration: 5_000, text: { Text: mock.boundaryText } },
 								},
 								{ Type: 'SentenceBoundary', Data: { Offset: 0, Duration: 0 } },
 							],
@@ -84,6 +85,7 @@ function ttsRequest(body: unknown): Request {
 afterEach(() => {
 	mock.failVoices = false
 	mock.synthesized = []
+	mock.boundaryText = 'Hello'
 	clearVoicesCache()
 })
 
@@ -102,6 +104,22 @@ describe('POST /api/tts', () => {
 		expect(data.audio).toBe(Buffer.from('fake-mp3').toString('base64'))
 		expect(data.boundaries).toEqual([{ text: 'Hello', offsetMs: 1, durationMs: 0.5 }])
 		expect(mock.synthesized).toEqual(['en-US-EmmaNeural:Hello world'])
+	})
+
+	it('escapes SSML metacharacters and unescapes boundary text', async () => {
+		mock.boundaryText = 'R&amp;D'
+		const res = await synthesize(
+			ttsRequest({ text: 'Tom & Jerry: R&D <3', voice: 'en-US-EmmaNeural', rate: '+0%' }),
+			ctx,
+		)
+		expect(res.status).toBe(200)
+
+		// A bare & or < invalidates the SSML document and the upstream stream dies.
+		expect(mock.synthesized).toEqual(['en-US-EmmaNeural:Tom &amp; Jerry: R&amp;D &lt;3'])
+		const data = (await res.json()) as {
+			boundaries: Array<{ text: string; offsetMs: number; durationMs: number }>
+		}
+		expect(data.boundaries).toEqual([{ text: 'R&D', offsetMs: 1, durationMs: 0.5 }])
 	})
 
 	it('rejects malformed bodies', async () => {
