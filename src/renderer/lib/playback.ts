@@ -11,6 +11,8 @@ export const SPEEDS: Speed[] = [
 	{ label: '2×', value: '+100%' },
 ]
 
+export const DEFAULT_RATE = '+0%'
+
 export function speedLabel(rate: string): string {
 	return SPEEDS.find((speed) => speed.value === rate)?.label ?? '1×'
 }

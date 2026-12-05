@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { nextSpeed, speedLabel } from '@/lib/playback'
-import { READER_VOICES, VOICES } from '@/lib/voices'
+import { READER_VOICES } from '@/lib/voices'
 
 interface Props {
 	voice: string
@@ -35,10 +35,7 @@ export default function PlayerControls({
 	const [voiceOpen, setVoiceOpen] = useState(false)
 	const voiceRef = useRef<HTMLDivElement>(null)
 
-	const selectedVoice =
-		READER_VOICES.find((v) => v.value === voice)?.label ??
-		VOICES.find((v) => v.shortName === voice)?.friendlyName.split(' — ')[0] ??
-		'Voice'
+	const selectedVoice = READER_VOICES.find((v) => v.value === voice)?.label ?? 'Voice'
 	const selectedRate = speedLabel(rate)
 	const percent = Math.round(Math.min(1, Math.max(0, progress)) * 100)
 
@@ -123,17 +120,17 @@ export default function PlayerControls({
 							>
 								{selectedVoice}
 								<svg
-									width="12"
-									height="12"
+									width="11"
+									height="11"
 									viewBox="0 0 24 24"
 									fill="none"
 									stroke="currentColor"
-									strokeWidth="2.5"
+									strokeWidth="2.6"
 									strokeLinecap="round"
 									strokeLinejoin="round"
 									aria-hidden="true"
 								>
-									<path d="m7 10 5 5 5-5" />
+									<path d="m6 9 6 6 6-6" />
 								</svg>
 							</button>
 							{voiceOpen && (

@@ -1,20 +1,22 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { SPEEDS } from '@/lib/playback'
 import { applyTheme, readTheme, THEMES, type Theme } from '@/lib/theme'
-import { VOICES } from '@/lib/voices'
+import { READER_VOICES } from '@/lib/voices'
 
 interface Props {
 	voice: string
 	onVoiceChange: (voice: string) => void
 	rate: string
 	onRateChange: (rate: string) => void
+	/** Explains what the panel changes; on the library it sets defaults for every book. */
+	hint?: string
 }
 
 /**
  * Reader settings: voice, playback speed and theme in one place. Anchored to
  * the gear in the reader header, which is only rendered while a book is open.
  */
-export default function SettingsMenu({ voice, onVoiceChange, rate, onRateChange }: Props) {
+export default function SettingsMenu({ voice, onVoiceChange, rate, onRateChange, hint }: Props) {
 	const [open, setOpen] = useState(false)
 	const [theme, setTheme] = useState<Theme>('light')
 	const wrapRef = useRef<HTMLDivElement>(null)
@@ -36,12 +38,6 @@ export default function SettingsMenu({ voice, onVoiceChange, rate, onRateChange 
 			document.removeEventListener('keydown', onKey)
 		}
 	}, [open])
-
-	// A book may remember a voice that is no longer in the shipped catalogue.
-	const voices = useMemo(() => {
-		if (VOICES.some((candidate) => candidate.shortName === voice)) return VOICES
-		return [{ shortName: voice, friendlyName: voice, gender: '', locale: '' }, ...VOICES]
-	}, [voice])
 
 	const chooseTheme = (next: Theme) => {
 		applyTheme(next)
@@ -78,23 +74,40 @@ export default function SettingsMenu({ voice, onVoiceChange, rate, onRateChange 
 			{open && (
 				<div className="settings-popover" role="dialog" aria-label="Reader settings">
 					<div className="settings-title">Reader settings</div>
+					{hint && <div className="settings-hint">{hint}</div>}
 
 					<section className="settings-section">
 						<label className="settings-heading" htmlFor="settings-voice">
 							Voice
 						</label>
-						<select
-							id="settings-voice"
-							className="settings-select"
-							value={voice}
-							onChange={(event) => onVoiceChange(event.target.value)}
-						>
-							{voices.map((candidate) => (
-								<option key={candidate.shortName} value={candidate.shortName}>
-									{candidate.friendlyName}
-								</option>
-							))}
-						</select>
+						<div className="settings-select-wrap">
+							<select
+								id="settings-voice"
+								className="settings-select"
+								value={voice}
+								onChange={(event) => onVoiceChange(event.target.value)}
+							>
+								{READER_VOICES.map((candidate) => (
+									<option key={candidate.value} value={candidate.value}>
+										{candidate.label}
+									</option>
+								))}
+							</select>
+							<svg
+								className="settings-chevron"
+								width="12"
+								height="12"
+								viewBox="0 0 24 24"
+								fill="none"
+								stroke="currentColor"
+								strokeWidth="2.4"
+								strokeLinecap="round"
+								strokeLinejoin="round"
+								aria-hidden="true"
+							>
+								<path d="m6 9 6 6 6-6" />
+							</svg>
+						</div>
 					</section>
 
 					<section className="settings-section">

@@ -32,18 +32,6 @@ export const VOICES: Voice[] = [
 		locale: 'en-US',
 	},
 	{
-		shortName: 'en-US-AvaNeural',
-		friendlyName: 'Ava — English (US)',
-		gender: 'Female',
-		locale: 'en-US',
-	},
-	{
-		shortName: 'en-US-ChristopherNeural',
-		friendlyName: 'Christopher — English (US)',
-		gender: 'Male',
-		locale: 'en-US',
-	},
-	{
 		shortName: 'en-US-BrianNeural',
 		friendlyName: 'Brian — English (US)',
 		gender: 'Male',

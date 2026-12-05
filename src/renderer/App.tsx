@@ -22,9 +22,15 @@ import PdfUploader from '@/components/PdfUploader'
 import PdfViewer from '@/components/PdfViewer'
 import PlayerControls from '@/components/PlayerControls'
 import SettingsMenu from '@/components/SettingsMenu'
-import { ThemeToggle } from '@/components/ThemeToggle'
 import { useTtsPlayer } from '@/hooks/useTtsPlayer'
-import { DEFAULT_VOICE } from '@/lib/voices'
+import {
+	clearBookPlayback,
+	readBookPlayback,
+	readDefaults,
+	saveBookPlayback,
+	saveDefaultRate,
+	saveDefaultVoice,
+} from '@/lib/defaults'
 
 function hasWordPositions(words: Word[]): boolean {
 	return words.some((w) => w.x != null && w.y != null && w.w != null && w.h != null)
@@ -149,8 +155,8 @@ export default function Home() {
 	const [currentPage, setCurrentPage] = useState(1)
 	const [outline, setOutline] = useState<OutlineItem[]>([])
 	const [outlineOpen, setOutlineOpen] = useState(true)
-	const [voice, setVoice] = useState(DEFAULT_VOICE)
-	const [rate, setRate] = useState('+0%')
+	const [voice, setVoice] = useState(() => readDefaults().voice)
+	const [rate, setRate] = useState(() => readDefaults().rate)
 	const [savedPdfs, setSavedPdfs] = useState<SavedPdf[]>([])
 	const [loadingSaved, setLoadingSaved] = useState(false)
 	const [initialPage, setInitialPage] = useState(1)
@@ -194,15 +200,15 @@ export default function Home() {
 	const handledEndedCountRef = useRef(0)
 	const handledGaplessCountRef = useRef(0)
 	const prefetchKeyRef = useRef('')
-	const prevPlaybackSettingsRef = useRef({ voice: DEFAULT_VOICE, rate: '+0%' })
+	const prevPlaybackSettingsRef = useRef({ voice, rate })
 
 	// Session tracking refs — always current so unload handlers never see stale closures
 	const currentPdfPathRef = useRef<string | null>(null)
 	const currentPdfNameRef = useRef<string | null>(null)
 	const lastWordIndexRef = useRef(0)
 	const currentPageRef = useRef(1)
-	const voiceRef = useRef(DEFAULT_VOICE)
-	const rateRef = useRef('+0%')
+	const voiceRef = useRef(voice)
+	const rateRef = useRef(rate)
 	const prevIsPlayingRef = useRef(false)
 	const prevEndedCountRef = useRef(0)
 	const pendingResumeRef = useRef<{ page: number; wordIndex: number } | null>(null)
@@ -395,9 +401,10 @@ export default function Home() {
 	const handleFile = useCallback(
 		(f: File) => {
 			resetReader()
-			setVoice(DEFAULT_VOICE)
-			setRate('+0%')
-			setPlaybackRate('+0%')
+			const defaults = readDefaults()
+			setVoice(defaults.voice)
+			setRate(defaults.rate)
+			setPlaybackRate(defaults.rate)
 			currentPdfPathRef.current = null
 			setCurrentPdfPath(null)
 			currentPdfNameRef.current = f.name
@@ -450,8 +457,10 @@ export default function Home() {
 				const blob = await res.blob()
 				const f = new File([blob], pdf.name, { type: 'application/pdf' })
 				resetReader()
-				if (pdf.voice) setVoice(pdf.voice)
-				if (pdf.rate) setRate(pdf.rate)
+				const playback = readBookPlayback(pdf.path)
+				const defaults = readDefaults()
+				setVoice(playback.voice ?? defaults.voice)
+				setRate(playback.rate ?? defaults.rate)
 				setInitialPage(pdf.lastPage ?? 1)
 				currentPdfPathRef.current = pdf.path
 				setCurrentPdfPath(pdf.path)
@@ -472,8 +481,10 @@ export default function Home() {
 				const blob = await res.blob()
 				const f = new File([blob], pdf.name, { type: 'application/pdf' })
 				resetReader()
-				if (pdf.voice) setVoice(pdf.voice)
-				if (pdf.rate) setRate(pdf.rate)
+				const playback = readBookPlayback(pdf.path)
+				const defaults = readDefaults()
+				setVoice(playback.voice ?? defaults.voice)
+				setRate(playback.rate ?? defaults.rate)
 				const resumePage = pdf.lastPage ?? 1
 				setInitialPage(resumePage)
 				pendingResumeRef.current = { page: resumePage, wordIndex: pdf.wordIndex ?? 0 }
@@ -492,12 +503,17 @@ export default function Home() {
 	const handleBackHome = useCallback(() => {
 		const wordIndex = tts.currentWordIndex >= 0 ? tts.currentWordIndex : lastWordIndexRef.current
 		saveSession(currentPage, wordIndex, voice, rate)
+		// Back on the library, the settings panel shows the defaults again.
+		const defaults = readDefaults()
+		setVoice(defaults.voice)
+		setRate(defaults.rate)
+		setPlaybackRate(defaults.rate)
 		resetReader()
 		currentPdfPathRef.current = null
 		currentPdfNameRef.current = null
 		setFile(null)
 		window.history.replaceState(null, '', '/')
-	}, [currentPage, rate, resetReader, saveSession, tts.currentWordIndex, voice])
+	}, [currentPage, rate, resetReader, saveSession, setPlaybackRate, tts.currentWordIndex, voice])
 
 	const handleDeleteSaved = useCallback(
 		async (pdf: SavedPdf) => {
@@ -508,6 +524,7 @@ export default function Home() {
 				})
 				if (!res.ok) throw new Error(`Delete failed (${res.status})`)
 				setSavedPdfs((prev) => prev.filter((p) => p.path !== pdf.path))
+				clearBookPlayback(pdf.path)
 				setPendingDelete(null)
 				if (currentPdfPathRef.current === pdf.path) handleBackHome()
 			} catch (err) {
@@ -584,10 +601,21 @@ export default function Home() {
 		[currentPage, rate, tts, voice],
 	)
 
+	const handleVoiceChange = useCallback((nextVoice: string) => {
+		setVoice(nextVoice)
+		// Inside a book this is that book's choice; on the library it is the default.
+		const path = currentPdfPathRef.current
+		if (path) saveBookPlayback(path, { voice: nextVoice })
+		else saveDefaultVoice(nextVoice)
+	}, [])
+
 	const handleRateChange = useCallback(
 		(nextRate: string) => {
 			setRate(nextRate)
 			setPlaybackRate(nextRate)
+			const path = currentPdfPathRef.current
+			if (path) saveBookPlayback(path, { rate: nextRate })
+			else saveDefaultRate(nextRate)
 		},
 		[setPlaybackRate],
 	)
@@ -952,28 +980,13 @@ export default function Home() {
 					}}
 				>
 					<div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-						<ThemeToggle compact />
-						<button
-							type="button"
-							className="btn-pill"
-							onClick={() => void handleOpenNative()}
-							title="Open a PDF from your Mac"
-						>
-							<svg
-								width="14"
-								height="14"
-								viewBox="0 0 24 24"
-								fill="none"
-								stroke="currentColor"
-								strokeWidth="2.1"
-								strokeLinecap="round"
-								strokeLinejoin="round"
-								aria-hidden="true"
-							>
-								<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z" />
-							</svg>
-							Open PDF…
-						</button>
+						<SettingsMenu
+							voice={voice}
+							onVoiceChange={handleVoiceChange}
+							rate={rate}
+							onRateChange={handleRateChange}
+							hint="Defaults for every book"
+						/>
 					</div>
 				</header>
 
@@ -1405,7 +1418,7 @@ export default function Home() {
 
 					<SettingsMenu
 						voice={voice}
-						onVoiceChange={setVoice}
+						onVoiceChange={handleVoiceChange}
 						rate={rate}
 						onRateChange={handleRateChange}
 					/>
@@ -1501,7 +1514,7 @@ export default function Home() {
 			/>
 			<PlayerControls
 				voice={voice}
-				onVoiceChange={setVoice}
+				onVoiceChange={handleVoiceChange}
 				rate={rate}
 				onRateChange={handleRateChange}
 				isPlaying={tts.isPlaying}
