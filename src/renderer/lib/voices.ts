@@ -32,6 +32,18 @@ export const VOICES: Voice[] = [
 		locale: 'en-US',
 	},
 	{
+		shortName: 'en-US-AvaNeural',
+		friendlyName: 'Ava — English (US)',
+		gender: 'Female',
+		locale: 'en-US',
+	},
+	{
+		shortName: 'en-US-ChristopherNeural',
+		friendlyName: 'Christopher — English (US)',
+		gender: 'Male',
+		locale: 'en-US',
+	},
+	{
 		shortName: 'en-US-BrianNeural',
 		friendlyName: 'Brian — English (US)',
 		gender: 'Male',
@@ -121,6 +133,13 @@ export const VOICES: Voice[] = [
 		gender: 'Female',
 		locale: 'ko-KR',
 	},
+]
+
+/** The three voices offered in the compact player. */
+export const READER_VOICES = [
+	{ label: 'Ava', value: 'en-US-AvaNeural' },
+	{ label: 'Chris', value: 'en-US-ChristopherNeural' },
+	{ label: 'Emma', value: 'en-US-EmmaNeural' },
 ]
 
 export const DEFAULT_VOICE = 'en-US-EmmaNeural'

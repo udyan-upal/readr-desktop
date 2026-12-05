@@ -21,6 +21,7 @@ import PdfOutline from '@/components/PdfOutline'
 import PdfUploader from '@/components/PdfUploader'
 import PdfViewer from '@/components/PdfViewer'
 import PlayerControls from '@/components/PlayerControls'
+import SettingsMenu from '@/components/SettingsMenu'
 import { ThemeToggle } from '@/components/ThemeToggle'
 import { useTtsPlayer } from '@/hooks/useTtsPlayer'
 import { DEFAULT_VOICE } from '@/lib/voices'
@@ -1402,7 +1403,12 @@ export default function Home() {
 						</button>
 					)}
 
-					<ThemeToggle compact />
+					<SettingsMenu
+						voice={voice}
+						onVoiceChange={setVoice}
+						rate={rate}
+						onRateChange={handleRateChange}
+					/>
 				</div>
 			</header>
 			<div className="reader-progress-track" aria-hidden="true">

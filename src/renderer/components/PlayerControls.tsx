@@ -1,17 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
-
-const READER_VOICES = [
-	{ label: 'Ava', value: 'en-US-AvaNeural' },
-	{ label: 'Chris', value: 'en-US-ChristopherNeural' },
-	{ label: 'Emma', value: 'en-US-EmmaNeural' },
-]
-
-const RATES = [
-	{ label: '0.5×', value: '-50%' },
-	{ label: '1×', value: '+0%' },
-	{ label: '1.5×', value: '+50%' },
-	{ label: '2×', value: '+100%' },
-]
+import { nextSpeed, speedLabel } from '@/lib/playback'
+import { READER_VOICES, VOICES } from '@/lib/voices'
 
 interface Props {
 	voice: string
@@ -46,8 +35,11 @@ export default function PlayerControls({
 	const [voiceOpen, setVoiceOpen] = useState(false)
 	const voiceRef = useRef<HTMLDivElement>(null)
 
-	const selectedVoice = READER_VOICES.find((v) => v.value === voice)?.label ?? 'Voice'
-	const selectedRate = RATES.find((r) => r.value === rate)?.label ?? '1×'
+	const selectedVoice =
+		READER_VOICES.find((v) => v.value === voice)?.label ??
+		VOICES.find((v) => v.shortName === voice)?.friendlyName.split(' — ')[0] ??
+		'Voice'
+	const selectedRate = speedLabel(rate)
 	const percent = Math.round(Math.min(1, Math.max(0, progress)) * 100)
 
 	useEffect(() => {
@@ -67,8 +59,7 @@ export default function PlayerControls({
 	}, [voiceOpen])
 
 	const cycleRate = () => {
-		const i = RATES.findIndex((r) => r.value === rate)
-		onRateChange(RATES[(i + 1) % RATES.length].value)
+		onRateChange(nextSpeed(rate))
 	}
 
 	return (
