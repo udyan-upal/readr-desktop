@@ -59,7 +59,12 @@ export default function SonicWaveform({ active }: Props) {
 			const nextHeight = Math.max(1, rect.height)
 			const nextW = Math.round(nextWidth * dpr)
 			const nextH = Math.round(nextHeight * dpr)
-			if (canvas.width === nextW && canvas.height === nextH) return
+			width = nextWidth
+			height = nextHeight
+			if (canvas.width === nextW && canvas.height === nextH) {
+				ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
+				return
+			}
 
 			// Changing the backing store clears the canvas. Carry the previous frame
 			// over so a layout change does not flash an empty strip.
@@ -69,8 +74,6 @@ export default function SonicWaveform({ active }: Props) {
 				stashCtx.drawImage(canvas, 0, 0)
 			}
 
-			width = nextWidth
-			height = nextHeight
 			canvas.width = nextW
 			canvas.height = nextH
 			ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
