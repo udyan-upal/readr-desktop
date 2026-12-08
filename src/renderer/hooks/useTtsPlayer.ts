@@ -80,6 +80,7 @@ function wordIndexAt(aligned: Word[], chunk: TtsChunk, ms: number): number {
 export function useTtsPlayer() {
 	const sessionRef = useRef(0)
 	const playbackRateRef = useRef(1)
+	const pausedRef = useRef(false)
 
 	const optsRef = useRef<PlayOptions | null>(null)
 	const chunksRef = useRef<TtsChunk[]>([])
@@ -149,6 +150,7 @@ export function useTtsPlayer() {
 		active.audio.ontimeupdate = null
 		active.audio.onerror = null
 		active.audio.onplay = null
+		active.audio.onplaying = null
 		active.audio.onpause = null
 		releaseClip(active)
 		activeRef.current = null
@@ -193,13 +195,20 @@ export function useTtsPlayer() {
 			const audio = clip.audio
 			audio.playbackRate = playbackRateRef.current
 
-			audio.onplay = () => {
-				if (session !== sessionRef.current) return
+			const markPlaying = () => {
+				if (session !== sessionRef.current || pausedRef.current) return
 				setState((s) => (s.isPlaying ? s : { ...s, isPlaying: true }))
 			}
 
+			audio.onplay = markPlaying
+			audio.onplaying = markPlaying
+
 			audio.onpause = () => {
 				if (session !== sessionRef.current) return
+				// Natural clip completion fires `pause` right before `ended`; keep
+				// `isPlaying` true through chunk hand-offs so the player and waveform
+				// don't flip to paused between clips.
+				if (audio.ended) return
 				setState((s) => (s.isPlaying ? { ...s, isPlaying: false } : s))
 			}
 
@@ -247,20 +256,35 @@ export function useTtsPlayer() {
 				}))
 			}
 
+			if (pausedRef.current) {
+				setState((s) => ({
+					...s,
+					isLoading: false,
+					isPlaying: false,
+					currentWordIndex: chunk.wordStart,
+					progress: progressAt(chunk.wordStart),
+					error: null,
+					alignedWords: opts.words,
+				}))
+				return
+			}
+
 			setState((s) => ({
 				...s,
 				isLoading: false,
-				isPlaying: false,
 				currentWordIndex: chunk.wordStart,
 				progress: progressAt(chunk.wordStart),
 				error: null,
 				alignedWords: opts.words,
 			}))
 
-			audio.play().catch((err: Error) => {
-				if (session !== sessionRef.current) return
-				setState((s) => ({ ...s, isPlaying: false, error: err.message }))
-			})
+			audio
+				.play()
+				.then(markPlaying)
+				.catch((err: Error) => {
+					if (session !== sessionRef.current) return
+					setState((s) => ({ ...s, isPlaying: false, error: err.message }))
+				})
 		},
 		[closeBuffer, progressAt, releaseActive],
 	)
@@ -325,7 +349,6 @@ export function useTtsPlayer() {
 			queuedPageRef.current = null
 			setState((s) => ({
 				...s,
-				isPlaying: false,
 				progress: 1,
 				currentWordIndex: opts.words.length - 1,
 				endedCount: s.endedCount + 1,
@@ -350,6 +373,7 @@ export function useTtsPlayer() {
 
 	const stop = useCallback(() => {
 		sessionRef.current++
+		pausedRef.current = false
 		prefetchingRef.current?.controller.abort()
 		prefetchingRef.current = null
 		closeBuffer()
@@ -369,12 +393,15 @@ export function useTtsPlayer() {
 	}, [closeBuffer, releaseActive, releaseQueued])
 
 	const pause = useCallback(() => {
+		pausedRef.current = true
 		activeRef.current?.audio.pause()
+		setState((s) => (s.isPlaying ? { ...s, isPlaying: false } : s))
 	}, [])
 
 	const resume = useCallback(() => {
+		pausedRef.current = false
 		const audio = activeRef.current?.audio
-		if (audio) {
+		if (audio && !audio.ended) {
 			void audio.play().catch(() => {})
 			return
 		}
@@ -388,6 +415,7 @@ export function useTtsPlayer() {
 	const play = useCallback(
 		async (opts: PlayOptions) => {
 			lastReqRef.current = opts
+			pausedRef.current = false
 			const session = ++sessionRef.current
 			prefetchingRef.current?.controller.abort()
 			prefetchingRef.current = null
