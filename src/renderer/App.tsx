@@ -13,14 +13,17 @@ import type {
 import { startOfRun, wordsToText } from '@shared/words'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { FaHighlighter, FaNotesMedical } from 'react-icons/fa'
+import { FiFileText, FiLink2, FiTrash2 } from 'react-icons/fi'
 import AnnotationsPanel from '@/components/AnnotationsPanel'
 import BookmarksMenu from '@/components/BookmarksMenu'
+import { BrandLockup } from '@/components/BrandLockup'
 import { ConfirmDialog } from '@/components/ConfirmDialog'
 import NotesPanel from '@/components/NotesPanel'
 import PdfOutline from '@/components/PdfOutline'
 import PdfUploader from '@/components/PdfUploader'
 import PdfViewer from '@/components/PdfViewer'
 import PlayerControls from '@/components/PlayerControls'
+import ReadingHabitPreview from '@/components/ReadingHabitPreview'
 import SettingsMenu from '@/components/SettingsMenu'
 import { useTtsPlayer } from '@/hooks/useTtsPlayer'
 import {
@@ -1012,188 +1015,58 @@ export default function Home() {
 
 	if (!file) {
 		return (
-			<main
-				style={{
-					minHeight: '100vh',
-					background: 'var(--bg)',
-					display: 'flex',
-					flexDirection: 'column',
-				}}
-			>
-				{/* Header */}
-				<header
-					className="app-titlebar"
-					style={{
-						borderBottom: '1px solid var(--border)',
-						background: 'var(--bg)',
-						padding: isFullscreen ? '0 24px' : '0 24px 0 92px',
-						height: 59,
-						display: 'flex',
-						alignItems: 'center',
-						justifyContent: 'flex-end',
-					}}
-				>
-					<div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-						<SettingsMenu
-							voice={voice}
-							onVoiceChange={handleVoiceChange}
-							rate={rate}
-							onRateChange={handleRateChange}
-							hint="Defaults for every book"
-						/>
-					</div>
+			<main className="home-page">
+				<header className={`app-titlebar home-header${isFullscreen ? ' is-fullscreen' : ''}`}>
+					<BrandLockup height={20} />
+					<SettingsMenu
+						voice={voice}
+						onVoiceChange={handleVoiceChange}
+						rate={rate}
+						onRateChange={handleRateChange}
+						hint="Defaults for every book"
+					/>
 				</header>
 
-				{/* Hero + upload */}
-				<div
-					style={{
-						flex: 1,
-						display: 'flex',
-						flexDirection: 'column',
-						alignItems: 'center',
-						padding: '64px 24px 48px',
-						maxWidth: 600,
-						margin: '0 auto',
-						width: '100%',
-					}}
-				>
-					<h1
-						style={{
-							fontFamily: 'var(--font-display)',
-							fontSize: 30,
-							fontWeight: 400,
-							letterSpacing: '0.01em',
-							color: 'var(--text-1)',
-							margin: '0 0 8px',
-							textAlign: 'center',
-						}}
-					>
-						Open a PDF or link
-					</h1>
-					<p
-						style={{
-							fontSize: 14,
-							color: 'var(--text-3)',
-							margin: '0 0 36px',
-							textAlign: 'center',
-						}}
-					>
-						Drop a PDF, paste a link, or click below
-					</p>
-					<PdfUploader onFile={handleFile} onImportUrl={handleImportUrl} />
+				<div className="home-shell">
+					<div className="home-main">
+						<section className="home-capture" aria-labelledby="home-capture-title">
+							<h1 id="home-capture-title" className="home-capture-title">
+								Add to library
+							</h1>
+							<PdfUploader onFile={handleFile} onImportUrl={handleImportUrl} />
+						</section>
 
-					{/* Library */}
-					{(loadingSaved || savedPdfs.length > 0) && (
-						<div style={{ width: '100%', marginTop: 48 }}>
-							<div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 14 }}>
-								<span
-									style={{
-										fontSize: 10,
-										fontWeight: 700,
-										letterSpacing: '0.12em',
-										textTransform: 'uppercase',
-										color: 'var(--text-3)',
-									}}
-								>
-									Your Library
-								</span>
-								<div style={{ flex: 1, height: 1, background: 'var(--border-subtle)' }} />
+						<section className="home-library" aria-labelledby="home-library-title">
+							<div className="home-library-head">
+								<h2 id="home-library-title" className="home-library-title">
+									Library
+								</h2>
+								{!loadingSaved && savedPdfs.length > 0 && (
+									<span className="home-library-count">{savedPdfs.length}</span>
+								)}
 							</div>
 
 							{loadingSaved ? (
-								<div style={{ fontSize: 13, color: 'var(--text-3)', padding: '12px 0' }}>
-									Loading…
-								</div>
+								<div className="home-library-loading">Loading…</div>
+							) : savedPdfs.length === 0 ? (
+								<div className="home-library-empty">PDFs and links you open will appear here.</div>
 							) : (
-								<ul
-									style={{
-										listStyle: 'none',
-										margin: 0,
-										padding: 0,
-										display: 'flex',
-										flexDirection: 'column',
-										gap: 8,
-									}}
-								>
+								<ul className="home-library-list">
 									{savedPdfs.map((pdf) => (
 										<li
 											key={pdf.path}
-											style={{
-												display: 'flex',
-												alignItems: 'center',
-												gap: 12,
-												padding: '10px 12px 10px 14px',
-												borderRadius: 18,
-												border: '1px solid var(--border)',
-												background: 'var(--surface)',
-												cursor: 'pointer',
-												transition: 'border-color 0.15s, background 0.15s',
-											}}
-											onMouseEnter={(e) => {
-												;(e.currentTarget as HTMLLIElement).style.borderColor = 'var(--accent)'
-												;(e.currentTarget as HTMLLIElement).style.background = 'var(--soft)'
-											}}
-											onMouseLeave={(e) => {
-												;(e.currentTarget as HTMLLIElement).style.borderColor = 'var(--border)'
-												;(e.currentTarget as HTMLLIElement).style.background = 'var(--surface)'
-											}}
+											className="library-row"
 											onClick={() => void handleOpenSaved(pdf)}
 										>
 											<div
-												style={{
-													width: 38,
-													height: 38,
-													borderRadius: 12,
-													background: 'var(--accent-s)',
-													display: 'flex',
-													alignItems: 'center',
-													justifyContent: 'center',
-													flexShrink: 0,
-												}}
+												className={`library-icon${pdf.kind === 'link' ? ' is-link' : ''}`}
+												aria-hidden="true"
 											>
-												{pdf.kind === 'link' ? (
-													<svg
-														width="16"
-														height="16"
-														viewBox="0 0 24 24"
-														fill="none"
-														stroke="var(--accent)"
-														strokeWidth="1.9"
-														strokeLinecap="round"
-														strokeLinejoin="round"
-														aria-hidden="true"
-													>
-														<path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71" />
-														<path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71" />
-													</svg>
-												) : (
-													<svg width="16" height="18" viewBox="0 0 24 24" fill="none">
-														<path
-															d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"
-															stroke="var(--accent)"
-															strokeWidth="2"
-															strokeLinecap="round"
-															strokeLinejoin="round"
-														/>
-														<path
-															d="M14 2v6h6M16 13H8M16 17H8M10 9H8"
-															stroke="var(--accent)"
-															strokeWidth="1.5"
-															strokeLinecap="round"
-														/>
-													</svg>
-												)}
+												{pdf.kind === 'link' ? <FiLink2 size={16} /> : <FiFileText size={17} />}
 											</div>
-											<div style={{ flex: 1, minWidth: 0 }}>
+											<div className="library-copy">
 												<div
-													style={{
-														fontSize: 14,
-														fontWeight: 600,
-														color: 'var(--text-1)',
-														overflow: 'hidden',
-														textOverflow: 'ellipsis',
-														whiteSpace: 'nowrap',
-													}}
+													className="library-title"
 													title={pdf.kind === 'link' && pdf.sourceUrl ? pdf.sourceUrl : pdf.name}
 												>
 													{pdf.name}
@@ -1216,6 +1089,7 @@ export default function Home() {
 											</div>
 											<button
 												type="button"
+												className="library-delete"
 												aria-label={`Delete ${pdf.name}`}
 												title="Delete"
 												disabled={deletingPath === pdf.path}
@@ -1223,55 +1097,17 @@ export default function Home() {
 													e.stopPropagation()
 													setPendingDelete(pdf)
 												}}
-												style={{
-													flexShrink: 0,
-													width: 30,
-													height: 30,
-													display: 'flex',
-													alignItems: 'center',
-													justifyContent: 'center',
-													padding: 0,
-													borderRadius: 8,
-													border: 'none',
-													background: 'transparent',
-													color: 'var(--text-3)',
-													cursor: deletingPath === pdf.path ? 'default' : 'pointer',
-													opacity: deletingPath === pdf.path ? 0.5 : 1,
-													transition: 'color 0.15s, background 0.15s',
-												}}
-												onMouseEnter={(e) => {
-													if (deletingPath === pdf.path) return
-													e.currentTarget.style.color = 'var(--danger)'
-													e.currentTarget.style.background = 'var(--surface-2)'
-												}}
-												onMouseLeave={(e) => {
-													e.currentTarget.style.color = 'var(--text-3)'
-													e.currentTarget.style.background = 'transparent'
-												}}
 											>
-												<svg
-													width="15"
-													height="15"
-													viewBox="0 0 24 24"
-													fill="none"
-													stroke="currentColor"
-													strokeWidth="1.9"
-													strokeLinecap="round"
-													strokeLinejoin="round"
-													aria-hidden="true"
-												>
-													<path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6M10 11v5M14 11v5" />
-												</svg>
+												<FiTrash2 size={15} />
 											</button>
 											{pdf.lastPage != null && (
 												<button
 													type="button"
+													className="btn-primary library-resume"
 													onClick={(e) => {
 														e.stopPropagation()
 														void handleResumeSaved(pdf)
 													}}
-													className="btn-primary"
-													style={{ flexShrink: 0, padding: '7px 14px', fontSize: 12 }}
 												>
 													Resume
 												</button>
@@ -1280,8 +1116,12 @@ export default function Home() {
 									))}
 								</ul>
 							)}
-						</div>
-					)}
+						</section>
+					</div>
+
+					<aside className="home-rail" aria-label="Reading insights preview">
+						<ReadingHabitPreview />
+					</aside>
 				</div>
 
 				<ConfirmDialog

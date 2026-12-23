@@ -1,4 +1,5 @@
 import { type FormEvent, useCallback, useRef, useState } from 'react'
+import { FiLink } from 'react-icons/fi'
 
 interface Props {
 	onFile: (file: File) => void
@@ -70,7 +71,7 @@ export default function PdfUploader({ onFile, onImportUrl }: Props) {
 	}
 
 	return (
-		<div className="w-full max-w-lg mx-auto">
+		<div className="uploader">
 			<div
 				onDragOver={(e) => {
 					e.preventDefault()
@@ -84,38 +85,21 @@ export default function PdfUploader({ onFile, onImportUrl }: Props) {
 					if (f) handle(f)
 				}}
 				onClick={() => inputRef.current?.click()}
-				className="group cursor-pointer"
-				style={{
-					borderRadius: 24,
-					border: `1.5px dashed ${dragging ? 'var(--accent)' : 'var(--border)'}`,
-					background: dragging ? 'var(--soft)' : 'var(--surface)',
-					padding: '52px 32px',
-					textAlign: 'center',
-					transition: 'border-color 0.2s, background 0.2s, box-shadow 0.2s',
-					boxShadow: dragging ? '0 0 0 4px var(--soft)' : 'var(--shadow-sm)',
-				}}
-				onMouseEnter={(e) => {
-					if (!dragging) (e.currentTarget as HTMLDivElement).style.borderColor = 'var(--accent)'
-				}}
-				onMouseLeave={(e) => {
-					if (!dragging) (e.currentTarget as HTMLDivElement).style.borderColor = 'var(--border)'
+				className={`uploader-drop${dragging ? ' is-dragging' : ''}`}
+				role="button"
+				tabIndex={0}
+				onKeyDown={(e) => {
+					if (e.key === 'Enter' || e.key === ' ') {
+						e.preventDefault()
+						inputRef.current?.click()
+					}
 				}}
 			>
-				{/* Icon */}
-				<div
-					className="mx-auto mb-4 flex items-center justify-center"
-					style={{
-						width: 56,
-						height: 56,
-						borderRadius: 18,
-						background: dragging ? 'var(--accent)' : 'var(--accent-s)',
-						transition: 'background 0.2s',
-					}}
-				>
-					<svg width="26" height="26" fill="none" viewBox="0 0 24 24" aria-hidden="true">
+				<div className="uploader-drop-icon" aria-hidden="true">
+					<svg width="22" height="22" fill="none" viewBox="0 0 24 24">
 						<path
 							d="M12 16V8m0 0-3 3m3-3 3 3"
-							stroke={dragging ? 'var(--on-accent)' : 'var(--accent)'}
+							stroke="currentColor"
 							strokeWidth="2"
 							strokeLinecap="round"
 							strokeLinejoin="round"
@@ -126,27 +110,18 @@ export default function PdfUploader({ onFile, onImportUrl }: Props) {
 							width="18"
 							height="18"
 							rx="4"
-							stroke={dragging ? 'var(--on-accent)' : 'var(--accent)'}
+							stroke="currentColor"
 							strokeWidth="1.5"
 							strokeDasharray="3 2"
 						/>
 					</svg>
 				</div>
-
-				<p
-					style={{
-						fontFamily: 'var(--font-display)',
-						fontWeight: 400,
-						fontSize: 20,
-						color: 'var(--text-1)',
-						marginBottom: 7,
-					}}
-				>
-					{dragging ? 'Release to open' : 'Drop a PDF here'}
-				</p>
-				<p style={{ fontSize: 13, color: 'var(--text-3)', marginBottom: 2 }}>
-					{dragging ? 'PDF only · max 20 MB' : 'or click to browse · PDF only · max 20 MB'}
-				</p>
+				<div className="uploader-drop-copy">
+					<p className="uploader-drop-title">{dragging ? 'Release to open' : 'Drop a PDF here'}</p>
+					<p className="uploader-drop-hint">
+						{dragging ? 'PDF only · max 20 MB' : 'or click to browse · PDF only · max 20 MB'}
+					</p>
+				</div>
 
 				<input
 					ref={inputRef}
@@ -161,33 +136,13 @@ export default function PdfUploader({ onFile, onImportUrl }: Props) {
 				/>
 			</div>
 
-			{error && (
-				<p className="mt-3 text-center text-sm" style={{ color: 'var(--danger)' }}>
-					{error}
-				</p>
-			)}
+			{error && <p className="uploader-error">{error}</p>}
 
 			{onImportUrl && (
 				<div className="link-import">
-					<div className="link-import-divider" aria-hidden="true">
-						<span>or paste a link</span>
-					</div>
 					<form className="link-import-form" onSubmit={(e) => void handleLinkSubmit(e)}>
 						<label className="link-import-field">
-							<svg
-								width="15"
-								height="15"
-								viewBox="0 0 24 24"
-								fill="none"
-								stroke="currentColor"
-								strokeWidth="1.8"
-								strokeLinecap="round"
-								strokeLinejoin="round"
-								aria-hidden="true"
-							>
-								<path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71" />
-								<path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71" />
-							</svg>
+							<FiLink size={15} aria-hidden="true" />
 							<input
 								type="url"
 								inputMode="url"
@@ -218,13 +173,9 @@ export default function PdfUploader({ onFile, onImportUrl }: Props) {
 							)}
 						</button>
 					</form>
-					{linkError ? (
+					{linkError && (
 						<p className="link-import-error" role="alert">
 							{linkError}
-						</p>
-					) : (
-						<p className="link-import-hint">
-							We’ll pull out the article’s main text and open it like a PDF.
 						</p>
 					)}
 				</div>
