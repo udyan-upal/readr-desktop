@@ -14,6 +14,18 @@ export function hasHole(text: string): boolean {
 	return HOLE_ONE.test(text)
 }
 
+/** Unicode typographic ligatures (ﬁ ﬂ ﬀ ﬃ ﬄ ﬅ ﬆ) that TTS reads poorly. */
+const UNICODE_LIGATURE = /[\uFB00-\uFB06]/
+/** A PDF text item that is only a ligature glyph, split off from its word. */
+const STANDALONE_LIGATURE = /^(?:ff|fi|fl|ffi|ffl)$/i
+
+/** True when a page has holes, ligature characters, or split ligature tokens to repair. */
+export function needsWordRepair(words: string[]): boolean {
+	return words.some(
+		(word) => hasHole(word) || UNICODE_LIGATURE.test(word) || STANDALONE_LIGATURE.test(word.trim()),
+	)
+}
+
 /** Position of the first hole, or -1. */
 export function holeIndex(text: string): number {
 	return text.search(HOLE_ONE)

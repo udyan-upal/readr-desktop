@@ -15,6 +15,23 @@ import { hasHole, holeIndex, replaceHoles, stripHoles } from '../../shared/text'
 /** Fill-ins a hole may stand for, most likely first (ties are rare and "fl" wins most). */
 const LIGATURES = ['fl', 'fi', 'ff', 'ffi', 'ffl']
 
+const UNICODE_LIGATURES: Record<string, string> = {
+	'\uFB00': 'ff',
+	'\uFB01': 'fi',
+	'\uFB02': 'fl',
+	'\uFB03': 'ffi',
+	'\uFB04': 'ffl',
+	'\uFB05': 'st',
+	'\uFB06': 'st',
+}
+
+/** Expand Unicode ligature code points into the letters TTS expects. */
+export function expandLigatures(text: string): string {
+	return text.replace(/[\uFB00-\uFB06]/g, (char) => UNICODE_LIGATURES[char] ?? char)
+}
+
+const LIGATURE_TOKEN = /^(?:ff|fi|fl|ffi|ffl)$/i
+
 /** A hole-only run is a word-initial ligature glyph emitted as its own text item. */
 const INITIAL_LIGATURES = ['Th', 'Wh', 'Sh', 'Ch', 'Fi', 'Fl', 'St']
 
@@ -135,6 +152,15 @@ function isPlausibleWord(text: string): boolean {
 	return !/[a-z][A-Z]/.test(text)
 }
 
+/** True when a token reads as a complete word on its own, not a word fragment. */
+function isKnownWholeWord(word: string, words: Set<string>): boolean {
+	const clean = word.toLowerCase().replace(/[^a-z]/g, '')
+	if (!clean) return false
+	if (words.has(clean)) return true
+	if (clean.length <= 2) return false
+	return lookupForms(clean).some((form) => form !== clean && words.has(form))
+}
+
 /** Exact word-list hit; a merged ligature must spell a real word, not a stem guess. */
 function isExactWord(candidate: string, words: Set<string>): boolean {
 	const parts = candidate
@@ -243,9 +269,9 @@ function looksEnglish(words: string[], dictionary: Set<string>): boolean {
  * after it, so highlight and annotation indices stay stable.
  */
 export function repairWords(input: string[], dictionaryWords = loadDictionary()): RepairedWords {
-	const words = [...input]
+	const words = input.map(expandLigatures)
 	const glue = input.map(() => false)
-	if (!dictionaryWords.size) return { words: input.map(stripHoles), glue }
+	if (!dictionaryWords.size) return { words: words.map(stripHoles), glue }
 	const english = looksEnglish(input, dictionaryWords)
 
 	const holes = words.flatMap((word, index) => (word && !stripHoles(word) ? [index] : []))
@@ -283,6 +309,37 @@ export function repairWords(input: string[], dictionaryWords = loadDictionary())
 			} else {
 				// A symbol or icon glyph with nothing to attach to: drop it from the read text.
 				words[index] = ''
+			}
+		}
+	}
+
+	// Some fonts emit the ligature as its own visible text item ("insu" + "ffi" +
+	// "cient") instead of a hole. Glue those fragments back into one spoken word.
+	for (let index = 0; index < words.length; index++) {
+		if (glue[index]) continue
+		const token = words[index]
+		if (!token || !LIGATURE_TOKEN.test(token)) continue
+		const ligature = token.toLowerCase()
+		const before = words[index - 1]
+		const after = words[index + 1]
+
+		if (before && after && /[A-Za-z]$/.test(before) && /^[a-z]/.test(after)) {
+			const merged = `${before}${ligature}${after}`
+			const known = knownScore(merged, dictionaryWords) > 0
+			if (isPlausibleWord(merged) && (known || !isKnownWholeWord(before, dictionaryWords))) {
+				glue[index] = true
+				glue[index + 1] = true
+				continue
+			}
+		}
+
+		if (after && /^[A-Za-z]/.test(after) && !hasHole(after)) {
+			const merged = `${ligature}${after}`
+			if (isPlausibleWord(merged) && knownScore(merged, dictionaryWords) > 0) {
+				words[index] = wantsCapital(before)
+					? `${ligature[0].toUpperCase()}${ligature.slice(1)}`
+					: ligature
+				glue[index + 1] = true
 			}
 		}
 	}

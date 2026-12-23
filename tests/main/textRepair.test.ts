@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { repairPageWords } from '../../src/main/api/repair-words'
 import { repairWords } from '../../src/main/services/textRepair'
-import { hasHole } from '../../src/shared/text'
+import { hasHole, needsWordRepair } from '../../src/shared/text'
 
 // The system word list only keeps base forms, which is what the stemmer handles.
 const dictionary = new Set([
@@ -110,6 +110,63 @@ describe('repairWords', () => {
 		const german = new Set(['the', 'is'])
 		const germanPage = ['Stra\u0000e', 'und', 'die', 'Leute']
 		expect(repairWords(germanPage, german).words[0]).toBe('Strae')
+	})
+
+	it('glues standalone ligature tokens split out of a word', () => {
+		const dict = new Set([
+			'different',
+			'insufficient',
+			'difficulty',
+			'effects',
+			'first',
+			'the',
+			'way',
+		])
+		const split = repairWords(
+			['But', 'insu', 'ffi', 'cient.', 'For', 'di', 'ff', 'erent', 'way.'],
+			dict,
+		)
+		expect(split.words).toEqual([
+			'But',
+			'insu',
+			'ffi',
+			'cient.',
+			'For',
+			'di',
+			'ff',
+			'erent',
+			'way.',
+		])
+		expect(split.glue).toEqual([false, false, true, true, false, false, true, true, false])
+		expect(repairWords(['di', 'ffi', 'culty', 'and', 'e', 'ff', 'ects.'], dict).glue).toEqual([
+			false,
+			true,
+			true,
+			false,
+			false,
+			true,
+			true,
+		])
+		// A ligature token at the start of a word still merges with the next fragment.
+		const initial = repairWords(['the', 'fi', 'rst', 'rule'], dict)
+		expect(initial.words).toEqual(['the', 'fi', 'rst', 'rule'])
+		expect(initial.glue).toEqual([false, false, true, false])
+		// An unknown/informal word ("diffs") still glues, while a complete word
+		// before an initial ligature ("the" + "fi" + "rst") does not become "thefirst".
+		const diff = repairWords(['di', 'ff', 's', 'as', 'you', 'go'], dict)
+		expect(diff.words).toEqual(['di', 'ff', 's', 'as', 'you', 'go'])
+		expect(diff.glue).toEqual([false, true, true, false, false, false])
+		const initialAfterKnown = repairWords(['the', 'fi', 'rst'], dict)
+		expect(initialAfterKnown.glue).toEqual([false, false, true])
+	})
+
+	it('expands Unicode ligature characters', () => {
+		const repaired = repairWords(['insu\uFB03cient', 'di\uFB00erent'], dictionary)
+		expect(repaired.words).toEqual(['insufficient', 'different'])
+		expect(repaired.glue).toEqual([false, false])
+		expect(needsWordRepair(['di\uFB00erent'])).toBe(true)
+		expect(needsWordRepair(['insu', 'ffi', 'cient'])).toBe(true)
+		expect(needsWordRepair(['The', 'first', 'rule'])).toBe(false)
 	})
 
 	it('leaves clean words untouched', () => {

@@ -1,4 +1,4 @@
-import { hasHole } from '@shared/text'
+import { needsWordRepair } from '@shared/text'
 import type { Word } from '@shared/types'
 
 interface RepairResponse {
@@ -12,7 +12,7 @@ interface RepairResponse {
  * extracted text as-is so reading never blocks on this.
  */
 export async function repairPageWords(words: Word[]): Promise<Word[]> {
-	if (!words.some((word) => hasHole(word.text))) return words
+	if (!needsWordRepair(words.map((word) => word.text))) return words
 	try {
 		const res = await fetch('/api/repair-words', {
 			method: 'POST',
