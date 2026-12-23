@@ -9,6 +9,7 @@ import {
 import { createBookmark, deleteBookmark, listBookmarks } from './api/bookmarks'
 import type { ApiContext, ApiHandler } from './api/context'
 import { explainSelection } from './api/define'
+import { importUrl } from './api/import-url'
 import { listPdfs } from './api/list-pdfs'
 import { createNote, deleteNote, listNotes, updateNote } from './api/notes'
 import { deletePdf, getPdf } from './api/pdf'
@@ -28,6 +29,7 @@ const API_ROUTES: Route[] = [
 	{ method: 'GET', path: '/api/health', handler: async () => Response.json({ ok: true }) },
 	{ method: 'GET', path: '/api/list-pdfs', handler: listPdfs },
 	{ method: 'POST', path: '/api/upload-pdf', handler: uploadPdf },
+	{ method: 'POST', path: '/api/import-url', handler: importUrl },
 	{ method: 'GET', path: '/api/pdf', handler: getPdf },
 	{ method: 'DELETE', path: '/api/pdf', handler: deletePdf },
 	{ method: 'GET', path: '/api/session', handler: getSession },

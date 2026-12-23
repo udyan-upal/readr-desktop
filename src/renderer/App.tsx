@@ -430,6 +430,42 @@ export default function Home() {
 		[resetReader, refreshSavedList, setPlaybackRate],
 	)
 
+	const handleImportUrl = useCallback(
+		async (url: string) => {
+			const res = await fetch('/api/import-url', {
+				method: 'POST',
+				headers: { 'content-type': 'application/json' },
+				body: JSON.stringify({ url }),
+			})
+			const data = (await res.json().catch(() => ({}))) as {
+				path?: string
+				name?: string
+				error?: string
+			}
+			if (!res.ok || !data.path || !data.name) {
+				throw new Error(data.error || `Could not import that link (${res.status})`)
+			}
+			refreshSavedList()
+
+			const pdfRes = await fetch(`/api/pdf?path=${encodeURIComponent(data.path)}`)
+			if (!pdfRes.ok) throw new Error('The article was saved, but could not be opened')
+			const blob = await pdfRes.blob()
+			const f = new File([blob], data.name, { type: 'application/pdf' })
+
+			resetReader()
+			const defaults = readDefaults()
+			setVoice(defaults.voice)
+			setRate(defaults.rate)
+			setPlaybackRate(defaults.rate)
+			currentPdfPathRef.current = data.path
+			setCurrentPdfPath(data.path)
+			currentPdfNameRef.current = data.name
+			window.history.replaceState(null, '', `/read/${encodeURIComponent(data.path)}`)
+			setFile(f)
+		},
+		[resetReader, refreshSavedList, setPlaybackRate],
+	)
+
 	/** Opens a PDF picked from the native panel, the menu, or Finder. */
 	const handleOpenNative = useCallback(
 		async (payload?: OpenPdfPayload | null) => {
@@ -1014,7 +1050,7 @@ export default function Home() {
 							textAlign: 'center',
 						}}
 					>
-						Open a PDF
+						Open a PDF or link
 					</h1>
 					<p
 						style={{
@@ -1024,9 +1060,9 @@ export default function Home() {
 							textAlign: 'center',
 						}}
 					>
-						Drag &amp; drop or click below
+						Drop a PDF, paste a link, or click below
 					</p>
-					<PdfUploader onFile={handleFile} />
+					<PdfUploader onFile={handleFile} onImportUrl={handleImportUrl} />
 
 					{/* Library */}
 					{(loadingSaved || savedPdfs.length > 0) && (

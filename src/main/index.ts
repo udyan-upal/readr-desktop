@@ -6,6 +6,7 @@ import { installMenu } from './menu'
 import { resolveDataDir, resolveDefineBinary, resolveLibraryDir } from './paths'
 import { installProtocolHandler, registerPrivilegedScheme } from './protocol'
 import { createRouter } from './router'
+import { createArticleImporter } from './services/article'
 import { openDatabase } from './services/db'
 import { createDefineRunner } from './services/define'
 import { loadWindowState, saveWindowState, type WindowState } from './window-state'
@@ -32,7 +33,12 @@ function start(): void {
 
 	const libraryDir = resolveLibraryDir(dataDir)
 	const db = openDatabase(dataDir)
-	const ctx = { db, libraryDir, define: createDefineRunner(resolveDefineBinary()) }
+	const ctx = {
+		db,
+		libraryDir,
+		define: createDefineRunner(resolveDefineBinary()),
+		article: createArticleImporter(),
+	}
 
 	const router = createRouter({
 		ctx,

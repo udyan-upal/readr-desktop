@@ -1,3 +1,4 @@
+import type { ArticleImporter } from '../services/article'
 import type { Db } from '../services/db'
 import type { DefineRunner } from '../services/define'
 
@@ -6,6 +7,8 @@ export interface ApiContext {
 	libraryDir: string
 	/** Native meaning lookup. Absent in tests unless injected; `/api/define` then returns 503. */
 	define?: DefineRunner
+	/** Link import. Absent in tests unless injected; `/api/import-url` then returns 503. */
+	article?: ArticleImporter
 }
 
 export type ApiHandler = (req: Request, ctx: ApiContext) => Promise<Response>

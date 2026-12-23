@@ -44,9 +44,12 @@ the human workflow. This file is the agent-specific delta.
   `PRAGMA user_version`; never edit an applied migration.
 - **DB rows are snake_case** (`page_number`, `note_text`); the renderer normalizes. Keep API shapes
   compatible with the web app (`files[]`, `{ session }`, `{ notes }`).
-- **No renderer network calls.** TTS is the only outbound request and runs in main
-  (`src/main/api/tts.ts`). CSP is built in `router.ts` with `connect-src 'self'`. The pdf.js worker
-  is bundled via `?url`; never reintroduce the CDN worker.
+- **No renderer network calls.** TTS and link import are the only outbound requests and run in main
+  (`src/main/api/tts.ts`, `src/main/services/article.ts`). CSP is built in `router.ts` with
+  `connect-src 'self'`. The pdf.js worker is bundled via `?url`; never reintroduce the CDN worker.
+- **Link import** (`POST /api/import-url`, `src/main/api/import-url.ts`) fetches HTML, extracts the
+  main article with Mozilla Readability + jsdom, then prints it to PDF through a hidden
+  `BrowserWindow`. The saved PDF flows through the normal library/viewer/TTS/notes pipeline.
 - **Native meaning helper.** `POST /api/define` (`src/main/api/define.ts`) runs
   `native/readr-define/main.swift` via `execFile` (JSON on stdin/stdout, 15 s timeout). It uses
   on-device Apple Foundation Models when available, else Dictionary Services. The binary is built
