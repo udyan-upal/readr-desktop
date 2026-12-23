@@ -89,6 +89,7 @@ test('imports a link and opens the parsed article like a PDF', async () => {
 
 	await page.getByTitle('Back to library').click()
 	await expect(page.getByText('A Quiet Article')).toBeVisible()
+	await expect(page.locator('.library-type-badge')).toHaveText('Link')
 
 	await app.close()
 })

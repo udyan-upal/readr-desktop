@@ -35,8 +35,10 @@ export const importUrl: ApiHandler = async (req, ctx) => {
 		const stored = await writePdf(ctx.libraryDir, imported.bytes, title)
 
 		ctx.db
-			.prepare('INSERT INTO pdfs (path, name, size, created_at) VALUES (?, ?, ?, ?)')
-			.run(stored.path, stored.name, stored.size, new Date().toISOString())
+			.prepare(
+				'INSERT INTO pdfs (path, name, size, created_at, kind, source_url) VALUES (?, ?, ?, ?, ?, ?)',
+			)
+			.run(stored.path, stored.name, stored.size, new Date().toISOString(), 'link', imported.url)
 
 		return Response.json({
 			path: stored.path,

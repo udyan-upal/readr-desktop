@@ -151,8 +151,17 @@ describe('import-url API', () => {
 		expect(stored).toEqual(Buffer.from(PDF_BYTES))
 
 		const listRes = await listPdfs(req('/api/list-pdfs'), ctx)
-		const { files } = (await listRes.json()) as { files: Array<{ path: string; name: string }> }
-		expect(files).toEqual([expect.objectContaining({ path: result.path, name: 'A Quiet Article' })])
+		const { files } = (await listRes.json()) as {
+			files: Array<{ path: string; name: string; kind: string; sourceUrl: string | null }>
+		}
+		expect(files).toEqual([
+			expect.objectContaining({
+				path: result.path,
+				name: 'A Quiet Article',
+				kind: 'link',
+				sourceUrl: 'https://example.com/story',
+			}),
+		])
 	})
 
 	it('validates requests and maps article errors', async () => {

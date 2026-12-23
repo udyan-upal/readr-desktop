@@ -28,7 +28,7 @@ describe('database', () => {
 				'pdf_bookmarks',
 			]),
 		)
-		expect(db.pragma('user_version', { simple: true })).toBe(3)
+		expect(db.pragma('user_version', { simple: true })).toBe(4)
 		expect(db.pragma('journal_mode', { simple: true })).toBe('wal')
 
 		db.prepare('INSERT INTO pdfs (path, name, size, created_at) VALUES (?, ?, ?, ?)').run(
@@ -40,7 +40,7 @@ describe('database', () => {
 		db.close()
 
 		const reopened = openDatabase(dir)
-		expect(reopened.pragma('user_version', { simple: true })).toBe(3)
+		expect(reopened.pragma('user_version', { simple: true })).toBe(4)
 		const row = reopened.prepare('SELECT name FROM pdfs WHERE path = ?').get('1-a.pdf') as {
 			name: string
 		}

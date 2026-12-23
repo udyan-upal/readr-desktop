@@ -47,6 +47,8 @@ interface SavedPdf {
 	path: string
 	url: string
 	createdAt: string
+	kind?: 'pdf' | 'link'
+	sourceUrl?: string | null
 	lastPage: number | null
 	wordIndex: number | null
 	voice: string | null
@@ -1149,21 +1151,38 @@ export default function Home() {
 													flexShrink: 0,
 												}}
 											>
-												<svg width="16" height="18" viewBox="0 0 24 24" fill="none">
-													<path
-														d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"
+												{pdf.kind === 'link' ? (
+													<svg
+														width="16"
+														height="16"
+														viewBox="0 0 24 24"
+														fill="none"
 														stroke="var(--accent)"
-														strokeWidth="2"
+														strokeWidth="1.9"
 														strokeLinecap="round"
 														strokeLinejoin="round"
-													/>
-													<path
-														d="M14 2v6h6M16 13H8M16 17H8M10 9H8"
-														stroke="var(--accent)"
-														strokeWidth="1.5"
-														strokeLinecap="round"
-													/>
-												</svg>
+														aria-hidden="true"
+													>
+														<path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71" />
+														<path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71" />
+													</svg>
+												) : (
+													<svg width="16" height="18" viewBox="0 0 24 24" fill="none">
+														<path
+															d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"
+															stroke="var(--accent)"
+															strokeWidth="2"
+															strokeLinecap="round"
+															strokeLinejoin="round"
+														/>
+														<path
+															d="M14 2v6h6M16 13H8M16 17H8M10 9H8"
+															stroke="var(--accent)"
+															strokeWidth="1.5"
+															strokeLinecap="round"
+														/>
+													</svg>
+												)}
 											</div>
 											<div style={{ flex: 1, minWidth: 0 }}>
 												<div
@@ -1175,14 +1194,25 @@ export default function Home() {
 														textOverflow: 'ellipsis',
 														whiteSpace: 'nowrap',
 													}}
+													title={pdf.kind === 'link' && pdf.sourceUrl ? pdf.sourceUrl : pdf.name}
 												>
 													{pdf.name}
 												</div>
-												{pdf.lastPage && (
-													<div style={{ fontSize: 12, color: 'var(--text-3)', marginTop: 2 }}>
-														Last read: page {pdf.lastPage}
-													</div>
-												)}
+												<div className="library-item-meta">
+													<span
+														className={`library-type-badge library-type-${pdf.kind === 'link' ? 'link' : 'pdf'}`}
+													>
+														{pdf.kind === 'link' ? 'Link' : 'PDF'}
+													</span>
+													{pdf.lastPage && (
+														<>
+															<span className="library-meta-dot" aria-hidden="true">
+																·
+															</span>
+															<span>Last read: page {pdf.lastPage}</span>
+														</>
+													)}
+												</div>
 											</div>
 											<button
 												type="button"
