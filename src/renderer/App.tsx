@@ -1479,12 +1479,14 @@ export default function Home() {
 					<AnnotationsPanel
 						annotations={allAnnotations}
 						currentPage={currentPage}
+						activeId={highlightAnnotationId}
 						onNavigate={handleNavigateAnnotation}
 						onEdit={handleUpdateAnnotation}
 						onDelete={async (annotationId) => {
 							const found = allAnnotations.find((a) => a.id === annotationId)
 							if (found) setPendingAnnotationDelete(found)
 						}}
+						onCollapse={() => setAnnotationsOpen(false)}
 					/>
 				)}
 			</div>

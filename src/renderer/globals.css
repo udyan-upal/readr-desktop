@@ -1242,8 +1242,8 @@ button {
 
 /* ── Notes panel ────────────────────────────────────────── */
 .notes-panel {
-	width: 256px;
-	min-width: 256px;
+	width: 300px;
+	min-width: 300px;
 	border-left: 1px solid var(--border);
 	background: var(--surface);
 	display: flex;
@@ -1428,11 +1428,443 @@ button {
 	background: var(--border-subtle);
 }
 
+/* ── Annotations panel ──────────────────────────────────── */
+.annotations-panel .notes-panel-header {
+	padding: 14px 12px 12px 16px;
+	gap: 8px;
+}
+.notes-panel-heading {
+	display: flex;
+	align-items: center;
+	gap: 9px;
+	min-width: 0;
+}
+.notes-panel-icon-box {
+	width: 26px;
+	height: 26px;
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	flex-shrink: 0;
+	border: 1px solid color-mix(in srgb, var(--accent) 24%, transparent);
+	border-radius: 8px;
+	background: color-mix(in srgb, var(--accent) 14%, var(--surface));
+	color: var(--accent);
+}
+.annotations-panel .notes-panel-badge {
+	margin-left: auto;
+	font-variant-numeric: tabular-nums;
+}
+.notes-panel-collapse {
+	width: 26px;
+	height: 26px;
+	padding: 0;
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	flex-shrink: 0;
+	border: 0;
+	border-radius: 8px;
+	background: transparent;
+	color: var(--text-3);
+	cursor: pointer;
+	transition:
+		background 0.14s,
+		color 0.14s,
+		transform 0.12s;
+}
+.notes-panel-collapse:hover {
+	background: var(--surface-2);
+	color: var(--text-1);
+}
+.notes-panel-collapse:active {
+	transform: scale(0.94);
+}
+.annotations-controls {
+	display: flex;
+	flex-direction: column;
+	gap: 9px;
+	padding: 12px 14px 10px;
+	border-bottom: 1px solid var(--border-subtle);
+	flex-shrink: 0;
+}
+.annotations-search {
+	display: flex;
+	align-items: center;
+	gap: 7px;
+	height: 34px;
+	padding: 0 9px 0 11px;
+	border: 1px solid var(--border);
+	border-radius: 10px;
+	background: var(--bg);
+	color: var(--text-3);
+	transition:
+		border-color 0.15s,
+		box-shadow 0.15s,
+		background 0.15s,
+		color 0.15s;
+}
+.annotations-search:focus-within {
+	border-color: var(--accent);
+	box-shadow: 0 0 0 3px var(--accent-s);
+	background: var(--surface);
+	color: var(--accent);
+}
+.annotations-search-icon {
+	flex-shrink: 0;
+}
+.annotations-search input {
+	flex: 1;
+	min-width: 0;
+	border: 0;
+	outline: 0;
+	background: transparent;
+	color: var(--text-1);
+	font-family: var(--font-body);
+	font-size: 12.5px;
+	line-height: 1.2;
+}
+.annotations-search input::placeholder {
+	color: var(--text-3);
+}
+.annotations-search input::-webkit-search-cancel-button {
+	-webkit-appearance: none;
+	appearance: none;
+}
+.annotations-search-clear {
+	width: 20px;
+	height: 20px;
+	padding: 0;
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	flex-shrink: 0;
+	border: 0;
+	border-radius: 6px;
+	background: transparent;
+	color: var(--text-3);
+	cursor: pointer;
+	transition:
+		background 0.14s,
+		color 0.14s;
+}
+.annotations-search-clear:hover {
+	background: var(--surface-2);
+	color: var(--text-1);
+}
+.annotations-filters {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 4px;
+}
+.annotations-filter {
+	padding: 4px 8px;
+	border: 1px solid transparent;
+	border-radius: 999px;
+	background: transparent;
+	color: var(--text-3);
+	font-family: var(--font-body);
+	font-size: 10.5px;
+	font-weight: 600;
+	letter-spacing: 0.02em;
+	cursor: pointer;
+	transition:
+		background 0.14s,
+		color 0.14s,
+		border-color 0.14s;
+}
+.annotations-filter:hover {
+	background: var(--surface-2);
+	color: var(--text-1);
+}
+.annotations-filter.is-active {
+	background: var(--soft);
+	border-color: color-mix(in srgb, var(--accent) 35%, transparent);
+	color: var(--ink);
+}
+.annotations-empty {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	gap: 5px;
+	padding: 36px 24px;
+	text-align: center;
+}
+.annotations-empty-icon {
+	width: 42px;
+	height: 42px;
+	margin-bottom: 6px;
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	border: 1px solid color-mix(in srgb, var(--accent) 22%, transparent);
+	border-radius: 14px;
+	background: color-mix(in srgb, var(--accent) 12%, var(--surface-2));
+	color: var(--accent);
+}
+.annotations-empty-title {
+	margin: 0;
+	font-size: 13px;
+	font-weight: 600;
+	color: var(--text-1);
+}
+.annotations-empty-text {
+	margin: 0;
+	max-width: 210px;
+	font-size: 12px;
+	line-height: 1.55;
+	color: var(--text-3);
+}
+.annotations-empty-search .annotations-empty-icon {
+	border-color: var(--border-subtle);
+	background: var(--surface-2);
+	color: var(--text-3);
+}
+.annotations-clear-btn {
+	margin-top: 8px;
+	padding: 5px 11px;
+	border: 1px solid var(--border);
+	border-radius: 8px;
+	background: var(--surface);
+	color: var(--text-2);
+	font-family: var(--font-body);
+	font-size: 11.5px;
+	font-weight: 600;
+	cursor: pointer;
+	transition:
+		border-color 0.14s,
+		color 0.14s,
+		background 0.14s;
+}
+.annotations-clear-btn:hover {
+	border-color: var(--accent);
+	background: var(--soft);
+	color: var(--ink);
+}
+.annotations-list {
+	padding: 8px 10px 18px;
+}
+.annotations-list::-webkit-scrollbar {
+	width: 8px;
+}
+.annotations-list::-webkit-scrollbar-thumb {
+	border: 2px solid transparent;
+	border-radius: 999px;
+	background: color-mix(in srgb, var(--text-3) 25%, transparent);
+	background-clip: padding-box;
+}
+.annotations-list::-webkit-scrollbar-thumb:hover {
+	background: color-mix(in srgb, var(--text-3) 40%, transparent);
+	background-clip: padding-box;
+}
+.annotations-page-group {
+	margin-bottom: 10px;
+}
+.annotations-page-group:last-child {
+	margin-bottom: 0;
+}
+.annotations-page-group + .annotations-page-group {
+	padding-top: 6px;
+	border-top: 1px solid var(--border-subtle);
+}
+.annotations-page-head {
+	display: flex;
+	align-items: center;
+	gap: 2px;
+	padding: 2px 2px 3px 0;
+}
+.annotations-page-toggle {
+	width: 22px;
+	height: 22px;
+	padding: 0;
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	flex-shrink: 0;
+	border: 0;
+	border-radius: 6px;
+	background: transparent;
+	color: var(--text-3);
+	cursor: pointer;
+	transition:
+		background 0.14s,
+		color 0.14s;
+}
+.annotations-page-toggle:hover {
+	background: var(--surface-2);
+	color: var(--text-1);
+}
+.annotations-page-label {
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+	padding: 2px 2px;
+	border: 0;
+	border-radius: 6px;
+	background: transparent;
+	color: var(--text-3);
+	font-family: var(--font-body);
+	font-size: 10px;
+	font-weight: 700;
+	letter-spacing: 0.1em;
+	text-transform: uppercase;
+	cursor: pointer;
+	transition: color 0.14s;
+}
+.annotations-page-label:hover,
+.annotations-page-label.current {
+	color: var(--accent);
+}
+.annotations-current-dot {
+	width: 5px;
+	height: 5px;
+	border-radius: 50%;
+	background: var(--accent);
+	box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 18%, transparent);
+}
+.annotations-page-count {
+	margin-left: auto;
+	padding: 0 4px;
+	background: transparent;
+	color: var(--text-3);
+	font-size: 10px;
+	font-weight: 600;
+	line-height: 1.4;
+	font-variant-numeric: tabular-nums;
+	opacity: 0.75;
+}
+.annotations-page-items {
+	display: flex;
+	flex-direction: column;
+	gap: 0;
+}
+.annotations-item {
+	padding: 0;
+}
+.annotations-panel .notes-item-view {
+	display: flex;
+	flex-direction: column;
+	gap: 4px;
+	margin: 0 -2px;
+	padding: 7px 8px 8px;
+	border: 0;
+	border-radius: 10px;
+	background: transparent;
+	cursor: pointer;
+	transition: background 0.14s;
+}
+.annotations-panel .notes-item-view:hover {
+	background: color-mix(in srgb, var(--surface-2) 55%, transparent);
+}
+.annotations-panel .notes-item-view:focus-visible {
+	outline: 2px solid var(--accent);
+	outline-offset: -1px;
+	border-radius: 10px;
+}
+.annotations-panel .notes-item-view.is-active {
+	background: color-mix(in srgb, var(--accent) 8%, transparent);
+	box-shadow: inset 2px 0 0 var(--accent);
+}
+.annotation-card-main {
+	display: flex;
+	align-items: flex-start;
+	gap: 7px;
+}
+.annotation-type-icon {
+	width: 14px;
+	height: 19px;
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	flex-shrink: 0;
+}
+.annotation-type-icon-highlight {
+	color: #b98a14;
+}
+[data-theme="dark"] .annotation-type-icon-highlight {
+	color: #f5c84c;
+}
+.annotation-type-icon-comment {
+	color: var(--accent);
+}
+.annotation-type-icon-strikethrough {
+	color: var(--text-3);
+}
+.annotations-panel .annotation-card-actions {
+	gap: 0;
+	flex-shrink: 0;
+	opacity: 0.45;
+	transition: opacity 0.14s;
+}
+.annotations-panel .notes-item-view:hover .annotation-card-actions,
+.annotations-panel .notes-item-view:focus-within .annotation-card-actions {
+	opacity: 1;
+}
+.annotations-panel .notes-action-btn {
+	width: 20px;
+	height: 20px;
+	border-radius: 5px;
+}
+.annotations-panel .notes-action-btn:hover {
+	background: var(--border-subtle);
+	color: var(--text-1);
+}
+.annotations-panel .notes-action-delete:hover {
+	background: var(--danger-soft);
+	color: var(--danger);
+}
+.annotations-panel .annotation-card-quote {
+	flex: 1;
+	min-width: 0;
+	margin: 0;
+	display: -webkit-box;
+	-webkit-box-orient: vertical;
+	-webkit-line-clamp: 2;
+	overflow: hidden;
+	font-size: 12.5px;
+	font-style: normal;
+	font-weight: 500;
+	line-height: 1.45;
+	color: var(--text-1);
+	overflow-wrap: anywhere;
+}
+.annotations-panel .annotation-card-comment {
+	margin: 0 0 0 21px;
+	display: -webkit-box;
+	-webkit-box-orient: vertical;
+	-webkit-line-clamp: 2;
+	overflow: hidden;
+	font-size: 12px;
+	line-height: 1.5;
+	color: var(--text-2);
+	overflow-wrap: anywhere;
+}
+.annotations-panel .notes-item-edit {
+	padding: 2px;
+}
+.annotation-edit-quote {
+	margin: 0 0 6px;
+	display: -webkit-box;
+	-webkit-box-orient: vertical;
+	-webkit-line-clamp: 1;
+	overflow: hidden;
+	font-size: 11.5px;
+	font-style: italic;
+	line-height: 1.45;
+	color: var(--text-2);
+}
+.annotations-panel .notes-item-textarea {
+	min-height: 84px;
+	border-radius: 9px;
+	background: var(--surface);
+	font-size: 12.5px;
+}
+
 /* ── Responsive ─────────────────────────────────────────── */
 @media (max-width: 1024px) {
 	.notes-panel {
-		width: 220px;
-		min-width: 220px;
+		width: 260px;
+		min-width: 260px;
 	}
 }
 
