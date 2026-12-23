@@ -230,16 +230,21 @@ export default function Home() {
 		if (tts.currentWordIndex >= 0) lastWordIndexRef.current = tts.currentWordIndex
 	}, [tts.currentWordIndex])
 
-	const saveSession = useCallback((page: number, wordIndex: number, v: string, r: string) => {
-		const path = currentPdfPathRef.current
-		const name = currentPdfNameRef.current
-		if (!path || !name) return
-		fetch('/api/session', {
-			method: 'POST',
-			headers: { 'Content-Type': 'application/json' },
-			body: JSON.stringify({ path, name, page, wordIndex, voice: v, rate: r }),
-		}).catch(() => {})
-	}, [])
+	const saveSession = useCallback(
+		(page: number, wordIndex: number, v: string, r: string): Promise<void> => {
+			const path = currentPdfPathRef.current
+			const name = currentPdfNameRef.current
+			if (!path || !name) return Promise.resolve()
+			return fetch('/api/session', {
+				method: 'POST',
+				headers: { 'Content-Type': 'application/json' },
+				body: JSON.stringify({ path, name, page, wordIndex, voice: v, rate: r }),
+			})
+				.then(() => undefined)
+				.catch(() => {})
+		},
+		[],
+	)
 
 	const beaconSession = useCallback(() => {
 		const path = currentPdfPathRef.current
@@ -538,7 +543,7 @@ export default function Home() {
 
 	const handleBackHome = useCallback(() => {
 		const wordIndex = tts.currentWordIndex >= 0 ? tts.currentWordIndex : lastWordIndexRef.current
-		saveSession(currentPage, wordIndex, voice, rate)
+		const saved = saveSession(currentPage, wordIndex, voice, rate)
 		// Back on the library, the settings panel shows the defaults again.
 		const defaults = readDefaults()
 		setVoice(defaults.voice)
@@ -549,7 +554,18 @@ export default function Home() {
 		currentPdfNameRef.current = null
 		setFile(null)
 		window.history.replaceState(null, '', '/')
-	}, [currentPage, rate, resetReader, saveSession, setPlaybackRate, tts.currentWordIndex, voice])
+		// Reload the library once the session write lands so Resume appears immediately.
+		void saved.then(refreshSavedList)
+	}, [
+		currentPage,
+		rate,
+		refreshSavedList,
+		resetReader,
+		saveSession,
+		setPlaybackRate,
+		tts.currentWordIndex,
+		voice,
+	])
 
 	const handleDeleteSaved = useCallback(
 		async (pdf: SavedPdf) => {

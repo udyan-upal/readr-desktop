@@ -174,6 +174,9 @@ test('upload → render → notes and annotations survive relaunch', async () =>
 	// Deleting from the library removes the row and the bytes on disk.
 	await page.getByTitle('Back to library').click()
 	await expect(page.getByText('fixture.pdf')).toBeVisible()
+	// Returning home refreshes the saved session so Resume appears without a reload.
+	await expect(page.getByText('Last read: page 1')).toBeVisible()
+	await expect(page.getByRole('button', { name: 'Resume' })).toBeVisible()
 	await page.getByRole('button', { name: 'Delete fixture.pdf' }).click()
 	await page.getByRole('dialog').getByRole('button', { name: 'Delete' }).click()
 	await expect(page.getByText('fixture.pdf')).toHaveCount(0)
