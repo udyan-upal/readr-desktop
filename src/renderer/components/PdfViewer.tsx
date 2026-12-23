@@ -28,7 +28,7 @@ import {
 	FaStrikethrough,
 	FaVolumeUp,
 } from 'react-icons/fa'
-import { FiCheck, FiLoader, FiTrash2, FiX } from 'react-icons/fi'
+import { FiBookmark, FiCheck, FiLoader, FiTrash2, FiX } from 'react-icons/fi'
 import { repairPageWords } from '@/lib/repairWords'
 
 // pdf.js outline node shape (narrow subset we need).
@@ -168,7 +168,7 @@ const MAX_MEANING_CONTEXT = 600
 const MEANING_CONTEXT_WORDS = 30
 
 const MEANING_SOURCE_LABELS: Record<DefineSource, string> = {
-	'apple-intelligence': 'Apple Intelligence',
+	'apple-intelligence': 'On-device',
 	dictionary: 'Dictionary',
 	none: '',
 }
@@ -255,9 +255,13 @@ function hoverCardStyleFor(
 	return { position: 'fixed', bottom: window.innerHeight - top + 8, left: x, width: cardWidth }
 }
 
-function popoverStyleFor(centerLeft: number, top: number, bottom: number): CSSProperties {
-	const width = 300
-	const estimatedHeight = 240
+function popoverStyleFor(
+	centerLeft: number,
+	top: number,
+	bottom: number,
+	width = 300,
+	estimatedHeight = 240,
+): CSSProperties {
 	const left = clamp(centerLeft - width / 2, 12, window.innerWidth - width - 12)
 	const below = bottom + 12
 	const top_ =
@@ -802,7 +806,7 @@ export default function PdfViewer({
 		const requestId = meaningRequestRef.current + 1
 		meaningRequestRef.current = requestId
 		setMeaningCard({ draft, status: 'loading', meaning: null, source: 'none', error: null })
-		setMeaningPopoverStyle(popoverStyleFor(draft.left, draft.top, draft.bottom))
+		setMeaningPopoverStyle(popoverStyleFor(draft.left, draft.top, draft.bottom, 340, 300))
 		setSelectionDraft(null)
 		const context = selectionContext(
 			wordsRef.current[draft.pageNumber],
@@ -1885,24 +1889,59 @@ export default function PdfViewer({
 					aria-label="Meaning"
 					onMouseDown={(event) => event.stopPropagation()}
 				>
-					<div className="note-editor-header">Means</div>
-					<div className="meaning-term" title={meaningCard.draft.text}>
-						{meaningCard.draft.text}
-					</div>
-					{meaningCard.status === 'loading' && (
-						<div className="meaning-loading">Looking it up…</div>
-					)}
-					{meaningCard.status === 'ready' && (
-						<p className="meaning-text">{meaningCard.meaning ?? 'No explanation found.'}</p>
-					)}
-					{meaningCard.status === 'ready' && meaningCard.meaning && (
-						<div className="meaning-source">{MEANING_SOURCE_LABELS[meaningCard.source]}</div>
-					)}
-					{meaningCard.error && <div className="note-editor-error">{meaningCard.error}</div>}
-					<div className="note-editor-actions">
+					<div className="meaning-top">
+						<span className="meaning-kicker">
+							<FaBookOpen size={10} aria-hidden="true" /> Meaning
+						</span>
 						<button
 							type="button"
-							className="note-btn note-btn-cancel"
+							className="meaning-dismiss"
+							onClick={dismissMeaning}
+							title="Close meaning"
+							aria-label="Close meaning"
+						>
+							<FiX size={14} />
+						</button>
+					</div>
+					<div className="meaning-term-wrap">
+						<div className="meaning-term" title={meaningCard.draft.text}>
+							{meaningCard.draft.text}
+						</div>
+					</div>
+					<div className="meaning-content">
+						{meaningCard.status === 'loading' && (
+							<div className="meaning-loading" role="status" aria-live="polite">
+								<div className="meaning-skeleton" aria-hidden="true">
+									<span className="meaning-skeleton-line" />
+									<span className="meaning-skeleton-line" />
+									<span className="meaning-skeleton-line is-short" />
+								</div>
+								<span className="meaning-loading-label">Looking it up…</span>
+							</div>
+						)}
+						{meaningCard.status === 'ready' && (
+							<p className="meaning-text">{meaningCard.meaning ?? 'No explanation found.'}</p>
+						)}
+						{meaningCard.status === 'ready' &&
+							meaningCard.meaning &&
+							MEANING_SOURCE_LABELS[meaningCard.source] && (
+								<div className="meaning-source-row">
+									<span className="meaning-source-dot" aria-hidden="true" />
+									<span className="meaning-source">
+										{MEANING_SOURCE_LABELS[meaningCard.source]}
+									</span>
+								</div>
+							)}
+						{meaningCard.error && (
+							<div className="meaning-error" role="alert">
+								{meaningCard.error}
+							</div>
+						)}
+					</div>
+					<div className="meaning-actions">
+						<button
+							type="button"
+							className="meaning-btn meaning-btn-ghost"
 							onClick={dismissMeaning}
 							disabled={savingAnnotation}
 						>
@@ -1910,7 +1949,7 @@ export default function PdfViewer({
 						</button>
 						<button
 							type="button"
-							className="note-btn note-btn-save"
+							className="meaning-btn meaning-btn-primary"
 							onClick={() => void saveMeaningAsNote()}
 							disabled={
 								savingAnnotation ||
@@ -1919,7 +1958,12 @@ export default function PdfViewer({
 								!onAnnotationCreate
 							}
 						>
-							{savingAnnotation ? 'Saving...' : 'Save as note'}
+							{savingAnnotation ? (
+								<FiLoader className="note-btn-spin" size={13} />
+							) : (
+								<FiBookmark size={13} />
+							)}
+							{savingAnnotation ? 'Saving…' : 'Save as note'}
 						</button>
 					</div>
 				</div>
