@@ -34,8 +34,9 @@ pnpm install
 pnpm dev
 ```
 
-`pnpm install` also rebuilds `better-sqlite3` for Electron via `electron-builder install-app-deps`.
-If native modules ever get out of sync after switching branches, run `pnpm install` again.
+`pnpm install` also rebuilds `better-sqlite3` for Electron via `electron-builder install-app-deps`
+and enables the local pre-push hook. If native modules ever get out of sync after switching
+branches, run `pnpm install` again. To re-enable the hook manually, run `pnpm hooks:install`.
 
 The app stores data in `~/.readr-desktop/` (`readr.db`, `library/`, `window-state.json`). For
 experiments, point it elsewhere so your real library stays untouched:
@@ -65,16 +66,18 @@ For the request flow and data locations, see the diagrams in [README.md](README.
 
 ## Quality gates
 
-Every pull request must pass the same checks CI runs:
+The local git pre-push hook runs the same checks before every push:
 
 ```sh
 pnpm lint        # Biome
 pnpm typecheck   # tsc project references
 pnpm test        # Vitest: db, library, router, API, TTS
+pnpm build       # electron-vite build + native helper
 pnpm test:e2e    # Playwright _electron smoke test (builds first)
 ```
 
-Run `pnpm lint:fix` before committing to apply formatting and import order.
+Run `pnpm local-ci` (or `make ci`) to run them manually. Run `pnpm lint:fix` before committing to
+apply formatting and import order.
 
 ### Tests are part of the change
 
@@ -109,7 +112,8 @@ Run `pnpm lint:fix` before committing to apply formatting and import order.
 4. Fill in the pull request template: what changed, why, how you tested it, and anything the
    reviewer should know.
 5. Link the related issue (`Closes #123`) when there is one.
-6. Make sure CI is green. Maintainers may ask for changes or suggest splitting the PR.
+6. Make sure the local pre-push checks pass. Maintainers may ask for changes or suggest splitting
+   the PR.
 
 There is no CLA. By opening a pull request you confirm you have the right to submit the code and
 that it may be distributed under the MIT License.

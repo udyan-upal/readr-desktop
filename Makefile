@@ -2,7 +2,7 @@ PNPM ?= pnpm
 
 .DEFAULT_GOAL := help
 
-.PHONY: help install dev start build native lint format typecheck test e2e check package dist clean
+.PHONY: help install dev start build native lint format typecheck test e2e check ci hooks package dist clean
 
 help: ## Show the available commands
 	@printf 'readr desktop\n\n'
@@ -39,6 +39,12 @@ e2e: ## Run the Playwright smoke test (builds first)
 	$(PNPM) test:e2e
 
 check: lint typecheck test ## Run lint, typecheck and unit tests
+
+ci: ## Run the full local CI suite (also runs before each push)
+	./scripts/local-ci.sh
+
+hooks: ## Install the git pre-push hook
+	git config core.hooksPath .githooks
 
 package: ## Build an unsigned macOS dmg and zip
 	$(PNPM) dist:mac

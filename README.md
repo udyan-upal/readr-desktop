@@ -1,6 +1,5 @@
 # readr desktop
 
-[![CI](https://github.com/udyan-upal/readr-desktop/actions/workflows/ci.yml/badge.svg)](https://github.com/udyan-upal/readr-desktop/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
 A macOS desktop build of [readr](../readr): one self-contained Electron app that opens a PDF,
@@ -43,7 +42,11 @@ make lint        # Biome
 make test        # Vitest (main process: db, library, router, API, TTS)
 make e2e         # Playwright _electron smoke test (builds first)
 make check       # lint + typecheck + unit tests
+make ci          # full local CI
 ```
+
+`pnpm install` enables a local git pre-push hook (`.githooks/pre-push`) that runs the same checks
+as `make ci` — lint, typecheck, unit tests, build and e2e — before every push.
 
 ## Design
 

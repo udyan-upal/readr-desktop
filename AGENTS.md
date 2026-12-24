@@ -21,9 +21,10 @@ the human workflow. This file is the agent-specific delta.
 
 - Keep `pnpm test` as `ELECTRON_RUN_AS_NODE=1 electron ... vitest`; it runs tests under Electron's
   Node so native modules match the shipped runtime. Don't swap in bare `npx vitest`.
-- CI (`.github/workflows/ci.yml`, macOS) runs lint → typecheck → test → build, then e2e with a
-  frozen lockfile. pnpm's version comes only from `packageManager`; adding `version:` to
-  `pnpm/action-setup` fails with `ERR_PNPM_BAD_PM_VERSION`.
+- Local CI (`.githooks/pre-push` → `scripts/local-ci.sh`, `pnpm local-ci` / `make ci`) runs lint →
+  typecheck → test → build, then e2e before every push. The hook is enabled via
+  `core.hooksPath=.githooks` (`pnpm prepare` / `pnpm hooks:install`). There is no GitHub Actions
+  CI workflow.
 
 ## Architecture facts that change how you edit
 
